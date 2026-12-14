@@ -119,6 +119,11 @@
   .tag.bot{background:rgba(127,127,127,.22);color:var(--ink);border:1px solid var(--line)}
   .tag.off{background:var(--danger);color:#fff}
   .tag.wait{background:transparent;border:1.5px dashed var(--gold);color:var(--accent)}
+  .tag.spectator{background:rgba(29,78,216,.16);color:var(--accent);border:1px solid var(--line)}
+  .lobby-group{margin-top:14px}
+  .lobby-group h3{margin:0;font-size:1rem}
+  .lobby-group .player-list{margin-top:8px}
+  .lobby-empty{color:var(--muted);font-weight:700;margin:8px 0 0;line-height:1.55}
   .kick-btn{border:1.5px solid var(--danger);color:var(--danger);background:transparent;border-radius:999px;
     padding:4px 12px;font-weight:800;font-size:.85rem}
   .rename-box{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
@@ -182,6 +187,7 @@
   .seats-5{grid-template-columns:repeat(5,1fr)}
   .seats-6{grid-template-columns:repeat(6,1fr)}
   .seats-7{grid-template-columns:repeat(7,1fr)}
+  .seats-8{grid-template-columns:repeat(8,1fr)}
   .seat{background:rgba(0,0,0,.28);border:1.5px solid rgba(255,255,255,.16);border-radius:16px;
     padding:9px 10px 10px;text-align:center;transition:border-color .2s,box-shadow .2s,opacity .2s;min-width:0}
   .seat.turn{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(232,200,90,.55),0 0 18px rgba(232,200,90,.35)}
@@ -224,10 +230,20 @@
   .card.red{color:var(--red)}
   .card.mini{width:34px;height:48px;border-radius:6px}
   .card.mini .r{font-size:.92rem}.card.mini .s{font-size:.82rem}
+  /* 牌背每局轉色：房主開局揀好一隻色同步俾全枱（見 CARD_BACKS），
+     所有暗牌（座位牌＋Pre-deal 公共牌）一齊跟枱面 data-card-back 換色 */
+  .table{--back-a:#7c1d24;--back-b:#4d1016;--back-edge:#f3ead2;
+    --back-stripe:rgba(255,255,255,.16)}
+  .table[data-card-back="blue"]{--back-a:#1d4ed8;--back-b:#102a6b}
+  .table[data-card-back="emerald"]{--back-a:#15935f;--back-b:#075e3b}
+  .table[data-card-back="purple"]{--back-a:#6d28a8;--back-b:#351052}
+  .table[data-card-back="blackgold"]{--back-a:#2a2113;--back-b:#090909;
+    --back-edge:#d9ae2e;--back-stripe:rgba(232,200,90,.24)}
+  .table[data-card-back="teal"]{--back-a:#0e7490;--back-b:#083f52}
   .card.back{background:
-      repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 4px,transparent 4px 8px),
-      linear-gradient(145deg,#7c1d24,#4d1016);
-    border:3px solid #f3ead2}
+      repeating-linear-gradient(45deg,var(--back-stripe,rgba(255,255,255,.16)) 0 4px,transparent 4px 8px),
+      linear-gradient(145deg,var(--back-a,#7c1d24),var(--back-b,#4d1016));
+    border:3px solid var(--back-edge,#f3ead2)}
   .card.open-card{outline:3px solid var(--gold2);outline-offset:1px}
   .card.shown-card{outline:3px solid var(--gold2);outline-offset:1px}
   .card .showlab{position:absolute;top:-16px;left:50%;transform:translateX(-50%);
@@ -386,7 +402,7 @@
   .manual-status.err{color:var(--danger);font-weight:800}
   .manual-status.ok{color:var(--btn);font-weight:800}
   .steps{margin:6px 0;padding-left:1.35em;line-height:1.7;font-size:.94rem}
-  @media (max-width:900px) and (min-width:641px){.seats-7{grid-template-columns:repeat(4,1fr)}}
+  @media (max-width:900px) and (min-width:641px){.seats-7,.seats-8{grid-template-columns:repeat(4,1fr)}}
   @media (max-width:640px){.manual-grid{grid-template-columns:1fr}}
   [hidden]{display:none!important}
   @media (max-width:640px){
@@ -395,9 +411,9 @@
     .seats{gap:6px}
     .seats-1{grid-template-columns:minmax(170px,270px)}
     .seats-4{grid-template-columns:repeat(2,1fr)}
-    .seats-5,.seats-6,.seats-7{grid-template-columns:repeat(3,1fr)}
-    .seats-7 .seat .name{font-size:.8rem}
-    .seats-7 .seat .stack{font-size:.68rem}
+    .seats-5,.seats-6,.seats-7,.seats-8{grid-template-columns:repeat(3,1fr)}
+    .seats-7 .seat .name,.seats-8 .seat .name{font-size:.8rem}
+    .seats-7 .seat .stack,.seats-8 .seat .stack{font-size:.68rem}
     .seat .name{font-size:.88rem}
     .seat .stack{font-size:.74rem}
     .seat .seat-total{font-size:.68rem}
@@ -465,12 +481,12 @@
 
   <details class="panel howto-box" id="howtoBox">
     <summary>玩法<span class="howto-hint">點玩 · 規則 · 連接說明，㩒嚟展開</span></summary>
-    <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結會<b>預填房號同下一個預設名</b>，入房前可以改名，改好㩒「<b>加入房間</b>」先入房，唔使打房號、唔使 copy 邀請碼。入房後喺大堂都可以改名，改完同步俾所有人。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 8 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有低沉籌碼聲、check 有敲枱聲，仲有預錄英文人聲報 Check／Bet／Call／Raise／All in／Fold，贏池收籌碼嗰陣會講「Nice hand, sir!」，金額會彈大字顯示（例如 BET 200）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主出咗去唔使驚</b>：refresh／閂頁再入返同一房號，房主身份會自動恢復（同一房號、座位同籌碼保留，朋友會自動重新連入返自己個位）；入返主頁見到「恢復房主身份」㩒一下都得。真係開唔返就㩒「重新開房」開新房俾新連結朋友。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
+    <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結會<b>預填房號同下一個預設名</b>，入房前可以改名，改好㩒「<b>加入房間</b>」先入房，唔使打房號、唔使 copy 邀請碼。入房後喺大堂都可以改名，改完同步俾所有人。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。間房最多 <b>10 位真人</b>（連房主）入嚟傾偈：頭 <b>8 位坐枱打牌</b>（枱面最多 8 人，唔夠真人用 bot 補位），第 9–10 位做<b>觀眾／聊天</b>，唔佔座位、睇唔到任何人底牌（明牌／show 牌除外）。入房後有<b>聊天室</b>打字（全房 10 人都用得）同<b>語音</b>（㩒「加入語音」先會開咪，最多 8 人同時開咪）。房滿 10 人先會拒入。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有低沉籌碼聲、check 有敲枱聲，仲有預錄英文人聲報 Check／Bet／Call／Raise／All in／Fold，贏池收籌碼嗰陣會講「Nice hand, sir!」，金額會彈大字顯示（例如 BET 200）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主出咗去唔使驚</b>：refresh／閂頁再入返同一房號，房主身份會自動恢復（同一房號、座位同籌碼保留，朋友會自動重新連入返自己個位）；入返主頁見到「恢復房主身份」㩒一下都得。真係開唔返就㩒「重新開房」開新房俾新連結朋友。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
     <h3 class="howto-sub">玩法規則</h3>
       <div class="rules-body">
         <p>Drawmaha 又叫 Dramaha，北歐叫 <b>Sviten Special</b>，係五張 Omaha 同五張換牌（5-Card Draw）嘅合體，玩 Pot-Limit。</p>
         <ol>
-          <li>最多 <b>5 位真人</b>（連房主），第 6 位想入房會被擋住；枱面總人數上限 <b>8 人</b>，唔夠真人房主可以用 bot 補位。每人派 <b>5 張底牌</b>，只見到自己嗰啲。</li>
+          <li>間房最多 <b>10 位真人</b>（連房主）入嚟，房滿 10 人先拒入。按入房次序，頭 <b>8 位坐枱打牌</b>，第 9–10 位做<b>觀眾／聊天</b>：唔佔座位、睇唔到任何人底牌（One Open 明牌同玩家 show 嘅牌除外），但可以文字聊天同加入語音（語音最多 8 人同時開咪）。坐枱有人離開，觀眾會按入房次序補上。枱面總人數上限 <b>8 人</b>，唔夠坐枱真人房主可以用 bot 補位。每位坐枱玩家派 <b>5 張底牌</b>，只見到自己嗰啲。</li>
           <li><b>正常 Preflop</b>：盲注 10/20（2 人對決莊家做小盲），翻牌前下注一輪，開 Flop 再下注。<b>Ante 直接 Flop</b>：每人落 Ante 20，唔打翻牌前，直接開 Flop action。</li>
           <li><b>換牌</b>：Flop 下注完逐個換牌，上限房主 set（換 0–5 張或者 0–3 張）。只換 <b>1 張</b>觸發「<b>One Open</b>」：先派一張明牌，全枱見到，你揀留低或者棄掉再抽暗牌。</li>
           <li>換完開 Turn 下注；房主開咗「Turn 後再換牌」嘅話，Turn 下注完、River 前再換一次。之後開 River 最後下注一輪。</li>
@@ -487,7 +503,7 @@
 
   <section class="panel" id="entryPanel" aria-label="開房或入房">
     <h2>入名，開房或者入房</h2>
-    <p class="muted">每人只會見到自己嘅底牌，其他人係暗牌（One Open 明牌同攤牌例外）。名已經預填好（房主康師傅，入房嘅朋友依次健SIR、KNY、JASON大魚、0 SIR）。入房前喺呢度改名，㩒「加入房間」就用當時名欄嘅名入；入房後大堂都可以改名同步俾所有人。</p>
+    <p class="muted">間房最多 10 位真人：頭 8 位坐枱打牌，第 9–10 位做觀眾／聊天，唔佔座位、睇唔到底牌（明牌／show 牌除外），可以打字同開語音（最多 8 人同時開咪）。坐枱玩家只會見到自己嘅底牌，其他人係暗牌。名已經預填好（房主康師傅，入房嘅朋友依次健SIR、KNY、JASON大魚、0 SIR…）。入房前喺呢度改名，㩒「加入房間」就用當時名欄嘅名入；入房後大堂都可以改名同步俾所有人。</p>
     <div class="field" style="margin-top:10px">
       <label for="nameInput">你嘅名</label>
       <input id="nameInput" type="text" maxlength="12" value="康師傅" placeholder="例如：康師傅" autocomplete="off">
@@ -575,7 +591,7 @@
     </div>
     <p class="muted" id="inviteHint" style="margin:8px 0 0"></p>
     <div class="pillrow" id="roomPills"></div>
-    <ul class="player-list" id="playerList"></ul>
+    <div id="playerList"></div>
     <div class="rename-box" id="renameBox" hidden>
       <label for="renameInput">你嘅名（大堂可以改）</label>
       <div class="rename-row">
@@ -618,14 +634,14 @@
   </section>
 
   <section class="panel" id="chatPanel" hidden aria-label="聊天室同語音">
-    <h3 style="margin-bottom:0">聊天室</h3>
+    <h3 style="margin-bottom:0" id="chatTitle">聊天室</h3>
     <div class="voice-bar">
       <span class="voice-title">語音</span>
       <button class="confirm-btn" id="joinVoiceBtn" type="button">加入語音</button>
       <button class="ghost-btn" id="muteVoiceBtn" type="button" hidden>靜音</button>
       <button class="ghost-btn" id="leaveVoiceBtn" type="button" hidden>離開語音</button>
       <span class="voice-members" id="voiceMembers"></span>
-      <span class="voice-status" id="voiceStatus">㩒「加入語音」先會請求咪高峰權限，唔會自動開咪。</span>
+      <span class="voice-status" id="voiceStatus">㩒「加入語音」先會請求咪高峰權限，唔會自動開咪；語音最多 8 人同時開咪。</span>
     </div>
     <ul class="chat-list" id="chatList" aria-live="polite"></ul>
     <form class="chat-form" id="chatForm">
@@ -652,7 +668,10 @@
 <script>
 "use strict";
 /* ================= constants ================= */
-var SB=10, BB=20, ANTE=20, MAX_HUMANS=5, MAX_SEATS=8, TOPUP_UNIT=500, TOPUP_MAX=10000;
+/* MAX_HUMANS：成間房真人上限（聊天室）；MAX_SEATS：枱面總人數上限，
+   頭 8 位真人坐枱、之後觀眾，bot 補到枱面設定人數；MAX_VOICE：同時開咪上限 */
+var SB=10, BB=20, ANTE=20, MAX_HUMANS=10, MAX_SEATS=8, MAX_VOICE=8,
+  TOPUP_UNIT=500, TOPUP_MAX=10000;
 var SUITS=["♠","♥","♦","♣"], RED=[false,true,true,false];
 var RANK_LABEL={11:"J",12:"Q",13:"K",14:"A"};
 var CAT_NAME=[
@@ -686,6 +705,15 @@ var BOT_STYLES={
   passive:{label:"Passive 被動",loose:0.07,aggro:-0.38,bluff:0.3,size:0.7,draw:-0.5}
 };
 var BOT_STYLE_KEYS=["balanced","loose","tight","aggressive","passive"];
+/* 牌背顏色：每開新一局輪換一隻，唔會同上一局一樣。
+   房主開局時揀好放入同步狀態，全枱（房主／客人／bot 座位）見到同一隻色；
+   第一局用藍色（唔同以往固定嘅紅色），之後綠→紫→黑金→青→紅…咁輪落去 */
+var CARD_BACKS=["red","blue","emerald","purple","blackgold","teal"];
+function cardBackForHand(handNo){
+  var n=Math.max(0,Math.round(Number(handNo)||0));
+  return CARD_BACKS[n%CARD_BACKS.length];
+}
+function validCardBack(v){return CARD_BACKS.indexOf(v)>=0?v:null;}
 function rl(r){return RANK_LABEL[r]||String(r);}
 function cardName(c){return rl(c.r)+SUITS[c.s];}
 function fmt(n){return Number(n||0).toLocaleString("en-US");}
@@ -798,6 +826,7 @@ function HostCore(opts){
   this.game=null;
   this.locked=null;             /* 本局鎖定設定 */
   this.handNo=0;
+  this.cardBack="red";          /* 本局牌背顏色，開局時輪換 */
   this.dealerSeatId=null;
   this.log=[];
   this.chat=[];                 /* 文字聊天（只限真人） */
@@ -805,7 +834,9 @@ function HostCore(opts){
   this.voice={};                /* 語音房成員 seatId -> {muted} */
   this.seq=0;
   this.timers={};
-  this.addLog("房間開好，房號 "+this.roomCode+"，等朋友入嚟。真人上限 "+MAX_HUMANS+" 位，枱面最多 "+MAX_SEATS+" 人。");
+  this.addLog("房間開好，房號 "+this.roomCode+"，等朋友入嚟。真人上限 "+MAX_HUMANS
+    +" 位入房傾偈，頭 "+MAX_SEATS+" 位坐枱打牌（枱面最多 "+MAX_SEATS
+    +" 人，bot 補位），之後做觀眾／聊天；語音最多 "+MAX_VOICE+" 人同時開咪。");
 }
 HostCore.prototype.addLog=function(msg){
   this.log.unshift(msg);
@@ -848,13 +879,45 @@ HostCore.prototype.humanCount=function(){
 HostCore.prototype.connectedHumans=function(){
   return this.humans.filter(function(h){return !h.left&&h.connected;});
 };
+/* 入房次序排隊：頭 MAX_SEATS 位真人坐枱，第 9 位起做觀眾／聊天。
+   斷線但未離開嘅坐枱玩家保留個位（重連返嚟照坐），有人離開／被移除，
+   觀眾即按次序補上；觀眾唔派牌、唔佔座位。 */
+HostCore.prototype.humanQueue=function(){
+  return this.humans.filter(function(h){return !h.left;});
+};
+HostCore.prototype.roleFor=function(seatId){
+  var q=this.humanQueue();
+  for(var i=0;i<q.length;i++)
+    if(q[i].seatId===seatId)return i<MAX_SEATS?"player":"spectator";
+  return "spectator";
+};
+HostCore.prototype.isSpectator=function(seatId){
+  return this.roleFor(seatId)==="spectator";
+};
+HostCore.prototype.playerHumans=function(){
+  return this.humanQueue().slice(0,MAX_SEATS);
+};
+HostCore.prototype.spectatorHumans=function(){
+  return this.humanQueue().slice(MAX_SEATS);
+};
+/* 今局真係坐枱打牌嘅真人：排頭 8 位而且連線中 */
+HostCore.prototype.seatedHumans=function(){
+  return this.playerHumans().filter(function(h){return h.connected;});
+};
 HostCore.prototype.effectiveTotal=function(humanN){
-  var n=humanN==null?this.connectedHumans().length:humanN;
+  var n=humanN==null?this.seatedHumans().length:humanN;
   return Math.max(2,Math.min(MAX_SEATS,Math.max(this.settings.totalPlayers,n)));
 };
 HostCore.prototype.botCountFor=function(humanN){
-  var n=humanN==null?this.connectedHumans().length:humanN;
+  var n=humanN==null?this.seatedHumans().length:humanN;
   return Math.max(0,this.effectiveTotal(n)-n);
+};
+HostCore.prototype.voiceCount=function(){
+  var self=this;
+  return Object.keys(this.voice).filter(function(seatId){
+    var h=self.humanBySeat(seatId);
+    return h&&!h.left&&h.connected;
+  }).length;
 };
 HostCore.prototype.playerBySeat=function(seatId){
   if(!this.game)return null;
@@ -947,14 +1010,16 @@ HostCore.prototype.addHuman=function(seatId,name,send,prevSeatId){
         this.chat.forEach(function(m){if(m.seatId===rejoinedSeat)m.name=rejoinedName;});
         this.addLog(oldRejoinedName+" 改名做 "+rejoinedName+"，重新連線返入房。");
       }else{
-        this.addLog(h.name+" 重新連線返入房。");
+        this.addLog(h.name+" 重新連線返入房（"
+          +(this.isSpectator(h.seatId)?"觀眾／聊天":"坐枱玩家")+"）。");
       }
       this.broadcast();
-      return{ok:true,seatId:h.seatId,reconnected:true};
+      return{ok:true,seatId:h.seatId,reconnected:true,role:this.roleFor(h.seatId)};
     }
   }
   if(this.humanCount()>=MAX_HUMANS){
-    return{ok:false,reason:"房間已滿（最多5位真人玩家）"};
+    return{ok:false,reason:"房間已滿（最多 "+MAX_HUMANS
+      +" 位真人入房傾偈，頭 "+MAX_SEATS+" 位坐枱，其餘觀眾／聊天）"};
   }
   /* 同名真人已經喺度：自動加數字分開 */
   name=this.uniqueHumanName(name,seatId);
@@ -962,10 +1027,12 @@ HostCore.prototype.addHuman=function(seatId,name,send,prevSeatId){
      chipIn:this.settings.startingStack,connected:true,
      isHost:false,left:false,send:send};
   this.humans.push(h);
-  this.addLog(name+" 入咗房（真人 "+this.humanCount()+"/"+MAX_HUMANS+"）"
-    +(this.handInProgress()?"，等下一局加入。":"。"));
+  var role=this.roleFor(seatId);
+  this.addLog(name+" 入咗房（真人 "+this.humanCount()+"/"+MAX_HUMANS+"，"
+    +(role==="spectator"?"觀眾／聊天，唔佔座位":"坐枱玩家")
+    +(this.handInProgress()&&role==="player"?"，等下一局加入":"")+"）。");
   this.broadcast();
-  return{ok:true,seatId:seatId,reconnected:false};
+  return{ok:true,seatId:seatId,reconnected:false,role:role};
 };
 HostCore.prototype.disconnectHuman=function(seatId,explicitLeave){
   var h=this.humanBySeat(seatId);
@@ -999,7 +1066,7 @@ HostCore.prototype.kickHuman=function(bySeatId,seatId){
   var pl=this.playerBySeat(seatId);
   if(pl&&this.handInProgress())this.autoActForAbsent(pl,true);
   if(this.phase==="lobby")this.humans=this.humans.filter(function(x){return x!==h;});
-  this.addLog("房主移除咗斷線玩家 "+h.name+" 嘅座位。");
+  this.addLog("房主移除咗斷線真人 "+h.name+"，觀眾會按入房次序補上坐枱位（如有）。");
   this.broadcast();
   return true;
 };
@@ -1182,13 +1249,15 @@ HostCore.prototype.drawCard=function(held){
 HostCore.prototype.startHand=function(bySeatId){
   if(bySeatId!=="host"||this.handInProgress())return false;
   var self=this;
-  var included=this.connectedHumans();
+  /* 只派牌俾頭 8 位坐枱真人；觀眾唔入局，bot 補到枱面總數（最多 8） */
+  var included=this.seatedHumans();
   if(!included.length)return false;
   var total=this.effectiveTotal(included.length);
   var botN=Math.max(0,total-included.length);
   this.locked=clone(this.settings);
   this.locked.effectiveTotal=total;
   this.locked.botCount=botN;
+  this.locked.spectatorCount=this.spectatorHumans().length;
   this.refreshBotNames();
   /* 開局自動補碼 */
   included.forEach(function(h){
@@ -1223,6 +1292,7 @@ HostCore.prototype.startHand=function(bySeatId){
     pl.omahaEv=null; pl.drawEv=null;
   });
   this.handNo++;
+  this.cardBack=cardBackForHand(this.handNo);
   var dealerIdx=0;
   if(this.dealerSeatId){
     var prev=-1;
@@ -1233,13 +1303,14 @@ HostCore.prototype.startHand=function(bySeatId){
   }
   this.dealerSeatId=players[dealerIdx].seatId;
   this.phase="game";
-  this.game={handSeq:this.handNo,stage:"idle",players:players,numPlayers:players.length,
+  this.game={handSeq:this.handNo,cardBack:this.cardBack,stage:"idle",players:players,numPlayers:players.length,
     dealer:dealerIdx,sbIdx:-1,bbIdx:-1,board:[],pot:0,currentBet:0,minRaise:BB,turn:-1,
     deck:this.shuffledDeck(),discards:[],reserved:[],drawQueue:[],oneOpen:null,result:null};
   var G=this.game;
   for(var k=0;k<5;k++)players.forEach(function(pl){pl.hand.push(self.drawCard());});
   this.addLog("— 第 "+this.handNo+" 局開始，莊家係 "+players[dealerIdx].name+"，本局模式："
-    +settingsSummary(this.locked)+"（真人 "+included.length+"/"+MAX_HUMANS+"，bot "+botN+" 個）—");
+    +settingsSummary(this.locked)+"（坐枱真人 "+included.length+"/"+MAX_SEATS
+    +"，bot "+botN+" 個，觀眾 "+this.spectatorHumans().length+" 位傾偈）—");
   if(this.locked.anteMode){
     var parts=players.map(function(pl){
       var pay=Math.min(ANTE,pl.stack);
@@ -1758,8 +1829,18 @@ HostCore.prototype.handleMessage=function(seatId,msg){
     case "voice": {
       var vh=this.humanBySeat(seatId);
       if(!vh||vh.left||!vh.connected)return false;
-      if(msg.on)this.voice[seatId]={muted:!!msg.muted};
-      else delete this.voice[seatId];
+      if(msg.on){
+        /* 語音最多 8 人同時開咪（靜音都佔位，免得取消靜音嗰陣超額）；
+           已經喺語音入面改靜音唔受影響。滿咗就通知嗰位閂咪，文字聊天照用 */
+        if(!this.voice[seatId]&&this.voiceCount()>=MAX_VOICE){
+          if(vh.send)try{vh.send({type:"voiceRejected",
+            reason:"語音已滿（最多 "+MAX_VOICE
+              +" 人同時開咪），等有人離開語音再試。文字聊天照用。"});}catch(e){}
+          this.broadcast();
+          return false;
+        }
+        this.voice[seatId]={muted:!!msg.muted};
+      }else delete this.voice[seatId];
       this.broadcast();
       return true;
     }
@@ -1817,21 +1898,52 @@ HostCore.prototype.syncStacks=function(){
     if(entry)entry.stack=pl.stack;
   });
 };
+/* 攤牌結果俾唔喺局入面嘅人（觀眾／等下一局）睇嗰陣遮住底牌：
+   只留明牌同玩家自己 show 嘅牌，其餘變暗牌，唔會將底牌資料送俾觀眾 */
+HostCore.prototype.resultForViewer=function(viewerSeatId){
+  var G=this.game;
+  if(!G||!G.result)return null;
+  var result=clone(G.result);
+  if(this.isInHand(viewerSeatId)||!Array.isArray(result.rows))return result;
+  var self=this;
+  result.rows.forEach(function(row){
+    var pl=self.playerBySeat(row.seatId);
+    var hidden=false;
+    row.hand=(row.hand||[]).map(function(c,idx){
+      var shown=!!(pl&&Array.isArray(pl.shown)&&pl.shown[idx]
+        &&(G.stage==="showdown"||G.stage==="over"));
+      if(c.open||shown)return{r:c.r,s:c.s,open:!!c.open,shown:shown};
+      hidden=true;
+      return{back:true,shown:false};
+    });
+    row.handHidden=hidden;
+  });
+  return result;
+};
 HostCore.prototype.viewFor=function(viewerSeatId){
   var self=this,G=this.game;
   var connectedN=this.connectedHumans().length;
-  var botN=this.botCountFor(connectedN);
+  var seatedN=this.seatedHumans().length;
+  var botN=this.botCountFor(seatedN);
   var view={
     type:"state",seq:this.seq,roomCode:this.roomCode,phase:this.phase,
     youSeatId:viewerSeatId,isHost:viewerSeatId==="host",
-    handNo:this.handNo,handInProgress:this.handInProgress(),
+    handNo:this.handNo,cardBack:this.cardBack,handInProgress:this.handInProgress(),
     humanCount:this.humanCount(),maxHumans:MAX_HUMANS,
-    connectedHumans:connectedN,effectiveTotal:this.effectiveTotal(connectedN),
+    maxSeats:MAX_SEATS,maxVoice:MAX_VOICE,voiceCount:this.voiceCount(),
+    connectedHumans:connectedN,seatedHumans:seatedN,
+    playerCount:this.playerHumans().length,
+    spectatorCount:this.spectatorHumans().length,
+    youRole:this.roleFor(viewerSeatId),
+    youSpectator:this.isSpectator(viewerSeatId),
+    effectiveTotal:this.effectiveTotal(seatedN),
     botCount:botN,settings:clone(this.settings),locked:this.locked?clone(this.locked):null,
     humans:this.humans.filter(function(h){return !h.left;}).map(function(h){
+      var role=self.roleFor(h.seatId);
       return{seatId:h.seatId,name:h.name,stack:h.stack,connected:h.connected,
-        totalNet:self.totalNetFor(h.seatId),
-        isHost:h.isHost,waiting:self.phase==="game"&&!self.isInHand(h.seatId)};
+        totalNet:self.totalNetFor(h.seatId),role:role,spectator:role==="spectator",
+        isHost:h.isHost,
+        waiting:self.phase==="game"&&role==="player"&&!self.isInHand(h.seatId)};
     }),
     botsPreview:this.bots.slice(0,botN).map(function(b){
       var styleKey=self.settings.botStyles[b.slot]||"balanced";
@@ -1853,6 +1965,7 @@ HostCore.prototype.viewFor=function(viewerSeatId){
   if(G){
     var turnSeatId=G.turn>=0?G.players[G.turn].seatId:null;
     view.game={
+      cardBack:validCardBack(G.cardBack)||this.cardBack,
       stage:G.stage,board:G.board.map(function(c){return{r:c.r,s:c.s,open:false};}),
       reservedCount:G.reserved.length,pot:G.pot,currentBet:G.currentBet,minRaise:G.minRaise,
       turnSeatId:turnSeatId,
@@ -1861,10 +1974,11 @@ HostCore.prototype.viewFor=function(viewerSeatId){
       bbSeatId:G.bbIdx>=0?G.players[G.bbIdx].seatId:null,
       oneOpen:G.oneOpen?{seatId:G.oneOpen.seatId,
         card:{r:G.oneOpen.card.r,s:G.oneOpen.card.s,open:true}}:null,
-      result:G.result?clone(G.result):null,
+      result:this.resultForViewer(viewerSeatId),
       players:G.players.map(function(pl){
         var h=pl.kind==="human"?self.humanBySeat(pl.seatId):null;
-        var reveal=G.stage==="showdown"&&!pl.folded;
+        /* 攤牌只俾局入面嘅玩家睇底牌；觀眾／等下一局嘅人只見明牌同 show 牌 */
+        var reveal=G.stage==="showdown"&&!pl.folded&&self.isInHand(viewerSeatId);
         return{seatId:pl.seatId,name:pl.name,kind:pl.kind,slot:pl.slot,
           styleKey:pl.styleKey,
           styleLabel:pl.kind==="bot"?(BOT_STYLES[pl.styleKey]||BOT_STYLES.balanced).label:null,
@@ -1962,6 +2076,8 @@ HostCore.prototype.restoreSnapshot=function(snap){
       }
     });
   this.handNo=Math.max(0,Math.round(Number(snap.handNo)||0));
+  /* 恢復返嚟下一局照輪換：記住上一局隻色，開新局一定轉另一隻 */
+  this.cardBack=validCardBack(snap.cardBack)||cardBackForHand(this.handNo);
   this.dealerSeatId=snap.dealerSeatId||null;
   this.phase="lobby"; this.game=null; this.locked=null; this.voice={};
   if(Array.isArray(snap.chat)){
@@ -2100,7 +2216,7 @@ function saveHostSessionNow(){
     transportKind:NET.transportKind==="manual"?"manual":"auto",
     brokerToken:NET.hostBrokerToken||"",
     savedAt:Date.now(),settings:clone(core.settings),
-    handNo:core.handNo,dealerSeatId:core.dealerSeatId,
+    handNo:core.handNo,cardBack:core.cardBack,dealerSeatId:core.dealerSeatId,
     interrupted:core.handInProgress(),
     humans:core.humans.filter(function(h){return !h.left;}).map(function(h){
       return{seatId:h.seatId,name:h.name,stack:h.stack,
@@ -2271,9 +2387,25 @@ function segHTML(label,group,options,current,disabled){
         +(disabled?" disabled":"")+">"+o[1]+"</button>";
     }).join("")+"</div></div>";
 }
+/* 房間人數：真人 x/10、坐枱玩家 x/8、觀眾人數（舊房主冇呢啲欄就用名單推返） */
+function roomCounts(view){
+  var humans=view.humans||[];
+  var players=humans.filter(function(h){return !h.spectator;});
+  var spectators=humans.filter(function(h){return h.spectator;});
+  return{
+    humans:typeof view.humanCount==="number"?view.humanCount:humans.length,
+    maxHumans:view.maxHumans||MAX_HUMANS,
+    players:typeof view.playerCount==="number"?view.playerCount:players.length,
+    spectators:typeof view.spectatorCount==="number"?view.spectatorCount:spectators.length,
+    seated:typeof view.seatedHumans==="number"?view.seatedHumans
+      :Math.min(view.connectedHumans||0,MAX_SEATS),
+    youSpectator:!!view.youSpectator
+  };
+}
 function renderSettings(view){
+  var counts=roomCounts(view);
   var sig=JSON.stringify([view.settings,view.isHost,view.phase,view.botCount,
-    view.connectedHumans,view.locked,view.handNo]);
+    counts,view.locked,view.handNo]);
   if(sig===LOCAL.settingsSig)return;
   LOCAL.settingsSig=sig;
   var s=view.settings,host=view.isHost;
@@ -2281,8 +2413,10 @@ function renderSettings(view){
   if(!host){
     $("settingsPanel").innerHTML='<div class="settings"><span class="set-status">'
       +(view.locked?"本局模式：<b>"+esc(settingsSummary(view.locked))+"</b>。":"")
-      +"下一局設定：<b>"+esc(settingsSummary(s))+"</b>，枱面 "+view.effectiveTotal
-      +" 人（真人 "+view.connectedHumans+" + bot "+view.botCount+"）。起始籌碼 "+fmt(s.startingStack)
+      +"下一局設定：<b>"+esc(settingsSummary(s))+"</b>，真人 "+counts.humans+"/"+counts.maxHumans
+      +"（坐枱玩家 "+counts.players+"/"+MAX_SEATS+" · 觀眾 "+counts.spectators
+      +"），枱面 "+view.effectiveTotal
+      +" 人（坐枱真人 "+counts.seated+" + bot "+view.botCount+"）。起始籌碼 "+fmt(s.startingStack)
       +"，bot 自動補碼"+(s.autoTopUpBots?"開":"關")+"。</span></div>";
     return;
   }
@@ -2312,10 +2446,12 @@ function renderSettings(view){
           }).join("")+"</select></label>";
       }).join("")+"</div>";
   }else{
-    html+='<span class="set-status">而家冇 bot 補位（真人已經夠枱面人數）。</span>';
+    html+='<span class="set-status">而家冇 bot 補位（坐枱真人已經夠枱面人數）。</span>';
   }
-  html+='<span class="set-status">真人 <b>'+view.humanCount+"/"+MAX_HUMANS+"</b>，枱面 <b>"
-    +view.effectiveTotal+" 人</b>（真人 "+view.connectedHumans+" + bot "+view.botCount+"）。"
+  html+='<span class="set-status">真人 <b>'+counts.humans+"/"+counts.maxHumans
+    +"</b>（坐枱玩家 "+counts.players+"/"+MAX_SEATS+" · 觀眾 "+counts.spectators
+    +"），枱面 <b>"+view.effectiveTotal+" 人</b>（坐枱真人 "+counts.seated
+    +" + bot "+view.botCount+"）。"
     +(view.locked?"本局模式：<b>"+esc(settingsSummary(view.locked))+"</b>。":"")
     +"改設定下一局生效；起始籌碼喺開第一局之前改會即時套用全枱，之後影響新入房玩家同 bot 自動補碼目標。</span>";
   html+="</div>";
@@ -2346,8 +2482,15 @@ function renderRoom(view){
       LOCAL.manualBoxInit=true;
     }
   }
+  var counts=roomCounts(view);
+  var chatTitle=$("chatTitle");
+  if(chatTitle)chatTitle.textContent="聊天室（真人 "+counts.humans+"/"+counts.maxHumans
+    +" · 坐枱 "+counts.players+"/"+MAX_SEATS+" · 觀眾 "+counts.spectators+"）";
   $("roomPills").innerHTML=
-    '<span class="pill">真人 <b>'+view.humanCount+"/"+MAX_HUMANS+"</b></span>"
+    '<span class="pill">真人 <b>'+counts.humans+"/"+counts.maxHumans+"</b></span>"
+    +'<span class="pill">坐枱玩家 <b>'+counts.players+"/"+MAX_SEATS+"</b></span>"
+    +'<span class="pill">觀眾 <b>'+counts.spectators+"</b></span>"
+    +(counts.youSpectator?'<span class="pill">你係<b>觀眾／聊天</b></span>':"")
     +'<span class="pill">枱面 <b>'+view.effectiveTotal+" 人</b>（bot "+view.botCount+"）</span>"
     +(view.handNo?'<span class="pill">第 <b>'+view.handNo+"</b> 局</span>":"")
     +'<span class="pill">'+esc(settingsSummary(view.locked||view.settings))+"</span>";
@@ -2375,23 +2518,37 @@ function renderRoom(view){
     }
   }
   if(showList){
-    var rows=view.humans.map(function(h){
+    var humanRow=function(h){
       return "<li><span class=\"who-name\">"+esc(h.name)+"</span>"
         +(h.isHost?'<span class="tag host">房主</span>':"")
         +(h.seatId===view.youSeatId?'<span class="tag you">你</span>':"")
+        +(h.spectator?'<span class="tag spectator">觀眾</span>':"")
         +(!h.connected?'<span class="tag off">斷線</span>':"")
         +(h.waiting?'<span class="tag wait">等下一局</span>':"")
         +'<span class="stack">籌碼 '+fmt(h.stack)+"</span>"+totalNetSpan(h.totalNet)
         +(view.isHost&&!h.connected&&!h.isHost
-          ?'<button type="button" class="kick-btn" data-kick="'+esc(h.seatId)+'">移除座位</button>':"")
+          ?'<button type="button" class="kick-btn" data-kick="'+esc(h.seatId)+'">移除'
+            +(h.spectator?"觀眾位":"座位")+"</button>":"")
         +"</li>";
-    }).join("");
-    rows+=view.botsPreview.map(function(b){
+    };
+    var playerRows=view.humans.filter(function(h){return !h.spectator;})
+      .map(humanRow).join("");
+    playerRows+=view.botsPreview.map(function(b){
       return "<li><span class=\"who-name\">"+esc(b.name)+'</span><span class="tag bot">Bot · '
         +esc(b.styleLabel)+'</span><span class="stack">籌碼 '+fmt(b.stack)+"</span>"
         +totalNetSpan(b.totalNet)+"</li>";
     }).join("");
-    $("playerList").innerHTML=rows;
+    var spectatorRows=view.humans.filter(function(h){return h.spectator;})
+      .map(humanRow).join("");
+    $("playerList").innerHTML=
+      '<div class="lobby-group"><h3>玩家（坐枱）'+counts.players+"/"+MAX_SEATS
+      +(view.botCount?" · Bot 補位 "+view.botCount:"")+"</h3>"
+      +'<ul class="player-list">'+playerRows+"</ul></div>"
+      +'<div class="lobby-group"><h3>觀眾／聊天 '+counts.spectators+"</h3>"
+      +(spectatorRows
+        ?'<ul class="player-list">'+spectatorRows+"</ul>"
+        :'<p class="lobby-empty">未有觀眾。第 9 位真人入房開始會做觀眾／聊天，唔佔座位、睇唔到底牌（明牌／show 牌除外）。</p>')
+      +"</div>";
   }
   if(view.phase!==LOCAL.lastPhase){
     $("settingsBox").open=view.phase==="lobby";
@@ -2400,14 +2557,20 @@ function renderRoom(view){
   }
   renderSettings(view);
   var lobbySig=JSON.stringify([view.phase,view.isHost,view.effectiveTotal,
-    view.connectedHumans,view.botCount,view.handInProgress]);
+    counts,view.botCount,view.handInProgress]);
   if(lobbySig!==LOCAL.lobbySig){
     LOCAL.lobbySig=lobbySig;
     if(view.phase==="lobby"){
       $("lobbyActions").innerHTML=view.isHost
         ?'<button class="big-btn" type="button" data-act="start">開始遊戲<small>枱面 '
-          +view.effectiveTotal+" 人：真人 "+view.connectedHumans+" + bot "+view.botCount+"</small></button>"
-        :'<p class="muted" style="margin:12px 0 0">等房主 set 好玩法同開始遊戲…</p>';
+          +view.effectiveTotal+" 人：坐枱真人 "+counts.seated+" + bot "+view.botCount
+          +(counts.spectators?" · 觀眾 "+counts.spectators+" 位傾偈":"")
+          +"</small></button>"
+        :'<p class="muted" style="margin:12px 0 0">'
+          +(counts.youSpectator
+            ?"你係觀眾／聊天，唔佔座位、睇唔到底牌（明牌／show 牌除外）；可以打字同開語音。坐枱有人離開會按入房次序補你上枱。等房主開始遊戲…"
+            :"等房主 set 好玩法同開始遊戲…")
+          +"</p>";
       $("lobbyTopup").hidden=false;
       $("lobbyTopup").innerHTML=topupHTML(false);
     }else{
@@ -2570,8 +2733,12 @@ function renderResult(view){
     }
     var sub=(typeof row.net==="number")
       ?'<span class="net-sub">分到 '+fmt(row.received)+" · 投入 "+fmt(row.totalBet)+"</span>":"";
+    var visibleHand=(row.hand||[]).filter(function(c){return c&&!c.back;});
+    var handText=row.handHidden
+      ?(visibleHand.length?visibleHand.map(cardName).join(" ")+" · ":"")+"底牌唔公開"
+      :visibleHand.map(cardName).join(" ");
     return "<tr><td><b>"+esc(row.name)+"</b><br><span style=\"color:var(--muted)\">"
-      +row.hand.map(cardName).join(" ")+"</span></td>"
+      +esc(handText)+"</span></td>"
       +"<td>"+esc(row.omahaName)+(row.omahaWin?'<span class="winbadge">贏 Omaha 半池</span>':"")+"</td>"
       +"<td>"+esc(row.drawName)+(row.drawWin?'<span class="winbadge">贏 Draw 半池</span>':"")+"</td>"
       +"<td>"+netHTML(row.net)+sub
@@ -2595,7 +2762,12 @@ function renderActions(view){
       ?'<div class="btnrow"><button class="act-btn raise" type="button" data-act="next">下一局</button>'
         +'<button class="act-btn" type="button" data-act="backToLobby">返回大堂</button>'
         +'<button class="act-btn fold" type="button" data-act="resetStacks">全枱重置籌碼</button></div>'
-      :'<div class="waiting-line">等房主開下一局…你可以㩒自己嘅牌 show 畀其他人睇（再㩒收返），或者 top up 自己籌碼（喺你個座位下面）。</div>';
+      :'<div class="waiting-line">'
+        +(view.youSpectator
+          ?"你係觀眾／聊天，睇唔到底牌（明牌／show 牌除外）；可以打字同開語音，等房主開下一局…"
+          :me?"等房主開下一局…你可以㩒自己嘅牌 show 畀其他人睇（再㩒收返），或者 top up 自己籌碼（喺你個座位下面）。"
+          :"等房主開下一局，你下一局會坐枱加入…")
+        +"</div>";
     return;
   }
   if(G.oneOpen){
@@ -2634,7 +2806,9 @@ function renderActions(view){
     box.innerHTML='<div class="waiting-line">'
       +(me&&me.folded?"你已經棄牌，睇住佢哋打埋呢局。"
         :me&&me.allIn?"你已經 All-in，等開牌…"
-        :!me?"你等下一局加入，先睇住呢局。"
+        :!me?(view.youSpectator
+          ?"你係觀眾／聊天，唔佔座位、睇唔到底牌（明牌／show 牌除外），可以打字同開語音。"
+          :"你等下一局加入，先睇住呢局。")
         :"對手思考中…")+"</div>";
     return;
   }
@@ -2688,6 +2862,9 @@ function renderGame(view){
   }
   panel.hidden=false;
   var G=view.game,me=myPlayer(view);
+  /* 本局牌背顏色（房主同步落嚟，全枱一樣）；舊房主冇同步就用局數推返同一輪換 */
+  $("table").dataset.cardBack=validCardBack(G.cardBack)||validCardBack(view.cardBack)
+    ||cardBackForHand(view.handNo);
   var drawKey=view.handNo+"|"+G.stage+"|"+(G.turnSeatId||"");
   if(LOCAL.drawKey!==drawKey){LOCAL.drawKey=drawKey;LOCAL.selected={};}
   var others;
@@ -2749,10 +2926,14 @@ function renderGame(view){
     var myHuman=null;
     view.humans.forEach(function(h){if(h.seatId===view.youSeatId)myHuman=h;});
     myZone='<div class="player-zone"><div class="player-head"><span>你（'+esc(NET.myName)
-      +"）等下一局加入</span>"
+      +(view.youSpectator?"）觀眾／聊天":"）等下一局加入")+"</span>"
       +(myHuman?'<span class="stack">籌碼 '+fmt(myHuman.stack)+"</span>"
         +totalNetSpan(myHuman.totalNet):"")
-      +'</div><div class="hint">呢局進行中，你下一局會自動入座。</div>'
+      +'</div><div class="hint">'
+      +(view.youSpectator
+        ?"你唔佔座位，睇唔到任何人底牌（明牌／show 牌除外）；可以喺下面文字聊天同開語音。坐枱有人離開，會按入房次序補你上枱。"
+        :"呢局進行中，你下一局會自動入座。")
+      +"</div>"
       +'<div class="topup-box" style="border-top-color:rgba(255,255,255,.25)">'+topupHTML(true)+"</div></div>";
   }
   $("table").innerHTML=
@@ -2764,7 +2945,8 @@ function renderGame(view){
     +'</div><div class="potline">池 Pot <b>'+fmt(G.pot)+"</b>"
     +(G.currentBet>0?" · 而家注額 "+fmt(G.currentBet):"")+"</div>"
     +'<div class="board">'+boardHTML+"</div>"
-    +'<div class="board-label">公 共 牌 BOARD · 本局：'+esc(settingsSummary(view.locked))+"</div></div>"
+    +'<div class="board-label">公 共 牌 BOARD · 本局：'+esc(settingsSummary(view.locked))
+    +(view.spectatorCount?" · 觀眾 "+view.spectatorCount+" 位傾偈":"")+"</div></div>"
     +myZone;
   $("banner").innerHTML=bannerText(view);
   renderResult(view);
@@ -2772,6 +2954,12 @@ function renderGame(view){
   $("log").innerHTML=view.log.map(function(m){return "<li>"+esc(m)+"</li>";}).join("");
 }
 function handleView(view){
+  if(view&&view.type==="voiceRejected"){
+    stopVoiceLocal(false);
+    if(NET.view)renderVoice(NET.view);
+    voiceStatus(view.reason||"語音已滿，等有人離開語音再試。文字聊天照用。",true);
+    return;
+  }
   sndObserve(view);
   NET.view=view;
   NET.joined=true;
@@ -2839,7 +3027,7 @@ function showDisconnect(text,canReconnect){
 }
 
 
-/* ---------- 文字聊天 + 語音（WebRTC 音頻 mesh，最多 5 位真人） ----------
+/* ---------- 文字聊天 + 語音（WebRTC 音頻 mesh，房間最多 10 位真人、語音最多 8 人開咪） ----------
    文字經現有連線去房主再同步俾所有真人；語音係真人之間直接 WebRTC，
    信令經現有連線由房主轉發。
    唔㩒「加入語音」唔會請求咪權限；冇權限只會出提示，唔影響遊戲同文字聊天。 */
@@ -3129,11 +3317,22 @@ function renderVoice(view){
       }).join(""):'<span class="muted">未有人加入語音</span>';
     }
     var joinBtn=$("joinVoiceBtn"),muteBtn=$("muteVoiceBtn"),leaveBtn=$("leaveVoiceBtn");
-    if(joinBtn){joinBtn.hidden=VOICE.on;joinBtn.disabled=VOICE.joining;}
+    var maxVoice=view.maxVoice||MAX_VOICE;
+    var voiceFull=members.length>=maxVoice
+      &&!members.some(function(m){return m.seatId===view.youSeatId;});
+    if(joinBtn){
+      joinBtn.hidden=VOICE.on;
+      joinBtn.disabled=VOICE.joining||voiceFull;
+      joinBtn.textContent=voiceFull
+        ?"語音已滿（"+members.length+"/"+maxVoice+"）"
+        :"加入語音（"+members.length+"/"+maxVoice+"）";
+    }
     if(muteBtn){muteBtn.hidden=!VOICE.on;muteBtn.textContent=VOICE.muted?"取消靜音":"靜音";}
     if(leaveBtn)leaveBtn.hidden=!VOICE.on;
     if(VOICE.on&&!VOICE.joining)
       voiceStatus(VOICE.muted?"你而家靜音中，朋友聽唔到你。":"語音連接中，綠點即係講緊嘢。");
+    else if(voiceFull&&!VOICE.joining)
+      voiceStatus("語音已滿（最多 "+maxVoice+" 人同時開咪），等有人離開語音再試。文字聊天照用。",true);
   }
   /* 清走已經離開語音房嘅 peer */
   if(VOICE.on){
@@ -3146,6 +3345,13 @@ function renderVoice(view){
 }
 function joinVoice(){
   if(VOICE.on||VOICE.joining)return;
+  var members=NET.view?(NET.view.voice||[]):[];
+  var maxVoice=(NET.view&&NET.view.maxVoice)||MAX_VOICE;
+  if(members.length>=maxVoice
+     &&!members.some(function(m){return m.seatId===mySeatId();})){
+    voiceStatus("語音已滿（最多 "+maxVoice+" 人同時開咪），等有人離開語音再試。文字聊天照用。",true);
+    return;
+  }
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     voiceStatus("呢個瀏覽器唔支援咪高峰語音（要用 Safari／Chrome 開公開連結）。"
       +"文字聊天照用，遊戲唔受影響。",true);
@@ -3165,6 +3371,7 @@ function joinVoice(){
     VOICE.muted=false;
     VOICE.myAnalyser=makeAnalyser(stream);
     sendIntent({type:"voice",on:true,muted:false});
+    if(!VOICE.on)return;   /* 房主即時拒絕（語音已滿）已經閂咗咪，唔好再 offer */
     /* 新加入嗰個主動 offer 俾已經喺語音房嘅人，避免兩邊同時 offer */
     existingMembers.forEach(function(seatId){
       if(seatId!==mySeatId())offerVoiceTo(seatId);
@@ -4652,7 +4859,10 @@ function handleHostConn(conn){
       return;
     }
     if(msg&&msg.type==="voiceSignal"){
-      /* 語音信令：俾房主就本地處理，俾其他客人就轉發 */
+      /* 語音信令：兩邊都要係房主確認咗嘅語音成員（最多 8 人）先轉發／處理，
+         俾房主就本地處理，俾其他客人就轉發 */
+      var voiceMembers=NET.hostCore?NET.hostCore.voice:{};
+      if(!seatId||!voiceMembers[seatId]||!voiceMembers[msg.to])return;
       if(msg.to==="host")Voice.handleSignal(seatId,msg.data);
       else if(NET.conns[msg.to]){
         try{NET.conns[msg.to].send({type:"voiceSignal",from:seatId,data:msg.data});}
@@ -5058,6 +5268,7 @@ function handleGuestConn(conn,ctx){
   conn.on("data",function(msg){
     if(!msg)return;
     if(msg.type==="voiceSignal"){Voice.handleSignal(msg.from,msg.data);return;}
+    if(msg.type==="voiceRejected"){handleView(msg);return;}
     if(msg.type==="state"){
       clearTimeout(NET.joinTimer);
       handleView(msg);
@@ -5751,7 +5962,7 @@ function initUI(){
 }
 var DrawmahaMP={HostCore:HostCore,eval5:eval5,bestOmaha:bestOmaha,
   validTopUp:validTopUp,settingsSummary:settingsSummary,
-  MAX_HUMANS:MAX_HUMANS,MAX_SEATS:MAX_SEATS,
+  MAX_HUMANS:MAX_HUMANS,MAX_SEATS:MAX_SEATS,MAX_VOICE:MAX_VOICE,
   _net:{NET:NET,TIMEOUTS:TIMEOUTS,BROKERS:BROKERS,ICE_SERVERS:ICE_SERVERS,
     RTCConn:RTCConn,BrokerClient:BrokerClient,
     MqttBrokerClient:MqttBrokerClient,makeBrokerClient:makeBrokerClient,
