@@ -149,6 +149,10 @@
     background:var(--panel);line-height:1.65}
   .disconnect-panel h2{margin:0 0 6px;color:var(--danger);font-size:1.15rem}
   .btnrow{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+  .resume-box{border:2px solid var(--gold);border-radius:14px;padding:12px 14px;margin-top:12px;
+    background:var(--bg);line-height:1.6}
+  .resume-box b{color:var(--accent)}
+  .resume-box .btnrow{justify-content:flex-start;margin-top:10px}
   .btnrow.left{justify-content:flex-start;margin-top:10px}
 
   /* ---------- table ---------- */
@@ -394,7 +398,7 @@
 
   <details class="panel howto-box" id="howtoBox">
     <summary>玩法<span class="howto-hint">點玩 · 規則 · 連接說明，㩒嚟展開</span></summary>
-    <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結就會<b>自動入房</b>，唔使打房號、唔使 copy 邀請碼。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 8 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有低沉籌碼聲、check 有敲枱聲，仲有預錄英文人聲報 Check／Bet／Call／Raise／All in／Fold，贏池收籌碼嗰陣會講「Nice hand, sir!」，金額會彈大字顯示（例如 BET 200）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主個瀏覽器要保持開住先玩到</b>，房主離開房間就會結束。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
+    <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結就會<b>自動入房</b>，唔使打房號、唔使 copy 邀請碼。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 8 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有低沉籌碼聲、check 有敲枱聲，仲有預錄英文人聲報 Check／Bet／Call／Raise／All in／Fold，贏池收籌碼嗰陣會講「Nice hand, sir!」，金額會彈大字顯示（例如 BET 200）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主出咗去唔使驚</b>：refresh／閂頁再入返同一房號，房主身份會自動恢復（同一房號、座位同籌碼保留，朋友會自動重新連入返自己個位）；入返主頁見到「恢復房主身份」㩒一下都得。真係開唔返就㩒「重新開房」開新房俾新連結朋友。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
     <h3 class="howto-sub">玩法規則</h3>
       <div class="rules-body">
         <p>Drawmaha 又叫 Dramaha，北歐叫 <b>Sviten Special</b>，係五張 Omaha 同五張換牌（5-Card Draw）嘅合體，玩 Pot-Limit。</p>
@@ -406,7 +410,7 @@
           <li><b>攤牌分池</b>：一半池俾最佳 Omaha 牌（正好 2 張底牌 + 3 張公共牌），一半俾最佳 Draw 牌（自己 5 張底牌）。同一個人贏晒兩半係 <b>Scoop</b>。</li>
           <li><b>Pre-deal</b>：開咗就喺換牌前預先抽起 Turn/River，唔會係棄牌；唔開就到時先派，唔夠牌會洗棄牌堆，Turn/River 有機會係人哋唔要嗰啲。</li>
           <li><b>籌碼</b>：房主 set 每人起始籌碼（500 倍數），真人同 bot 同額開始。任何時候都可以 top up 自己籌碼，每次以 500 做單位（500／1000／2000…），即時加到 stack，只影響之後下注，唔影響本局已下注額同 side pot；如果你已經 all-in，top up 嘅籌碼要下一局先用得。房主亦可以幫 bot top up，或者開自動補碼。</li>
-          <li><b>斷線</b>：玩家斷線會喺枱面顯示，輪到佢嗰陣等一陣先自動棄牌／唔換牌；用返同一個名入返同一房號可以重連返自己個位。手動連接嘅朋友斷線，要叫房主再俾一個新邀請碼，用返同一個名入返。房主離開，房間即刻結束，所以房主瀏覽器要保持開住。</li>
+          <li><b>斷線</b>：玩家斷線會喺枱面顯示，輪到佢嗰陣等一陣先自動棄牌／唔換牌；用返同一個名入返同一房號可以重連返自己個位。手動連接嘅朋友斷線，要叫房主再俾一個新邀請碼，用返同一個名入返。房主 refresh／出咗去再入返同一房號會自動恢復房主身份（同一房號、座位同籌碼保留；進行中嗰局會退回下注、返大堂再開），朋友唔使㩒任何掣會自動重新連入返自己個位。房主入返主頁亦可以㩒「恢復房主身份」接管返間房，開唔返就㩒「重新開房」開新房俾新連結朋友。</li>
           <li><b>連唔到房</b>：自動連接會同時試 PeerJS 主線同三條公共 MQTT 備用牽線，邊條通就用邊條，朋友撳邀請連結就自動入房。全部線路都俾網絡擋住先㩒「改用手動連接」——房主產生邀請碼俾你，你貼上即產生回覆碼俾返房主，房主貼上即連接，唔使牽線伺服器。邀請碼要喺幾分鐘內用，過期就叫房主產生新嘅。</li>
         </ol>
         <p>來源：<a href="https://www.pokertube.com/article/greatest-games-youve-never-heard-of-drawmaha" target="_blank" rel="noopener">PokerTube — Greatest Games You've Never Heard Of: Drawmaha</a></p>
@@ -431,6 +435,14 @@
           <input id="roomCodeInput" type="text" maxlength="8" placeholder="例如 K7M2QX" autocomplete="off" autocapitalize="characters">
         </div>
         <button class="big-btn alt" id="joinBtn" type="button">加入房間<small>入同一枱一齊玩</small></button>
+      </div>
+    </div>
+    <div class="resume-box" id="hostResumeBox" hidden>
+      <div id="hostResumeText"></div>
+      <div class="btnrow">
+        <button class="confirm-btn" id="resumeHostBtn" type="button">恢復房主身份</button>
+        <button class="ghost-btn" id="freshRoomBtn" type="button">重新開房（新房號）</button>
+        <button class="ghost-btn" id="clearHostSessionBtn" type="button">清除舊房間記錄</button>
       </div>
     </div>
     <div class="error" id="entryError" role="alert"></div>
@@ -490,6 +502,7 @@
       <button class="ghost-btn" id="copyInviteLinkBtn" type="button">複製邀請連結</button>
       <button class="ghost-btn" id="copyCodeBtn" type="button">複製房號</button>
       <div class="spacer"></div>
+      <button class="ghost-btn" id="rehostBtn" type="button" hidden>重新開房</button>
       <button class="ghost-btn" id="leaveBtn" type="button">離開房間</button>
     </div>
     <p class="muted" id="inviteHint" style="margin:8px 0 0"></p>
@@ -784,13 +797,15 @@ HostCore.prototype.refreshBotNames=function(){
 };
 
 /* ---------- join / leave / reconnect ---------- */
-HostCore.prototype.addHuman=function(seatId,name,send){
+HostCore.prototype.addHuman=function(seatId,name,send,prevSeatId){
   name=sanitizeName(name);
-  /* 重連：同名而且斷咗線嘅座位，俾返佢原本個位、籌碼同手牌 */
+  /* 重連：報返之前個 seatId（房主恢復後座位保留），或者同名而且
+     斷咗線嘅座位，俾返佢原本個位、籌碼同手牌 */
   var i,h;
   for(i=0;i<this.humans.length;i++){
     h=this.humans[i];
-    if(!h.isHost&&!h.left&&!h.connected&&h.name===name){
+    if(!h.isHost&&!h.left&&!h.connected
+       &&((prevSeatId&&h.seatId===prevSeatId)||h.name===name)){
       h.connected=true; h.send=send;
       this.addLog(h.name+" 重新連線返入房。");
       this.broadcast();
@@ -1698,6 +1713,76 @@ HostCore.prototype.broadcast=function(){
   });
 };
 
+/* 房主出咗去再入返：用 localStorage 快照恢復設定、座位同籌碼。
+   進行中嗰局唔會續打（牌局狀態冇存），本局下注全數退回，返大堂再開局；
+   朋友座位保留做斷線狀態，佢哋自動重新連入（同名）就返返自己個位。 */
+HostCore.prototype.restoreSnapshot=function(snap){
+  if(!snap||typeof snap!=="object")return false;
+  var self=this;
+  function stackOf(v,fallback){
+    var n=Math.round(Number(v));
+    return isFinite(n)&&n>=0?Math.min(n,1000000):fallback;
+  }
+  if(snap.settings&&typeof snap.settings==="object"){
+    var ss=snap.settings;
+    if(ss.maxDraw===5||ss.maxDraw===3)this.settings.maxDraw=ss.maxDraw;
+    ["preDeal","turnDraw","anteMode","autoTopUpBots"].forEach(function(k){
+      if(typeof ss[k]==="boolean")self.settings[k]=ss[k];
+    });
+    if(Number.isInteger(ss.totalPlayers))
+      this.settings.totalPlayers=Math.max(2,Math.min(MAX_SEATS,ss.totalPlayers));
+    if(Number.isInteger(ss.startingStack)&&ss.startingStack%TOPUP_UNIT===0)
+      this.settings.startingStack=Math.max(TOPUP_UNIT,Math.min(20000,ss.startingStack));
+    if(Array.isArray(ss.botStyles))
+      for(var i=0;i<this.bots.length;i++)
+        if(BOT_STYLES[ss.botStyles[i]])this.settings.botStyles[i]=ss.botStyles[i];
+  }
+  /* 中斷嗰局退注：快照 players 嘅 stack+totalBet 先係入局前籌碼 */
+  var refund={};
+  if(snap.interrupted&&Array.isArray(snap.players))
+    snap.players.forEach(function(pl){
+      if(pl&&pl.seatId)refund[pl.seatId]=stackOf(pl.stack,0)+stackOf(pl.totalBet,0);
+    });
+  var humans=[{seatId:"host",name:sanitizeName(snap.hostName||this.humans[0].name),
+    stack:refund.host!=null?refund.host:stackOf(snap.hostStack,this.settings.startingStack),
+    connected:true,isHost:true,left:false,send:this.humans[0].send}];
+  if(Array.isArray(snap.humans)){
+    snap.humans.forEach(function(h){
+      if(!h||h.isHost||h.left||humans.length>=MAX_HUMANS)return;
+      var seatId=String(h.seatId||"").slice(0,64);
+      if(!seatId||seatId==="host")return;
+      if(humans.some(function(x){return x.seatId===seatId;}))return;
+      humans.push({seatId:seatId,name:sanitizeName(h.name),
+        stack:refund[seatId]!=null?refund[seatId]:stackOf(h.stack,self.settings.startingStack),
+        connected:false,isHost:false,left:false,send:null});
+    });
+  }
+  this.humans=humans;
+  if(Array.isArray(snap.bots))
+    snap.bots.forEach(function(b){
+      var bot=b&&self.botBySeat(b.seatId);
+      if(bot)bot.stack=refund[b.seatId]!=null?refund[b.seatId]
+        :stackOf(b.stack,self.settings.startingStack);
+    });
+  this.handNo=Math.max(0,Math.round(Number(snap.handNo)||0));
+  this.dealerSeatId=snap.dealerSeatId||null;
+  this.phase="lobby"; this.game=null; this.locked=null; this.voice={};
+  if(Array.isArray(snap.chat)){
+    this.chat=snap.chat.filter(function(m){return m&&m.text;}).slice(-50)
+      .map(function(m){
+        return{id:Math.round(Number(m.id)||0),seatId:String(m.seatId||""),
+          name:sanitizeName(m.name),text:String(m.text).slice(0,200)};
+      });
+    this.chatSeq=this.chat.reduce(function(a,m){return Math.max(a,m.id);},0);
+  }
+  if(Array.isArray(snap.log))
+    this.log=snap.log.filter(function(m){return typeof m==="string";}).slice(0,40);
+  this.addLog(snap.interrupted
+    ?"房主返嚟接管返間房：上一局中斷，本局下注已全數退回，座位同籌碼保留。朋友自動重新連入就會返返自己個位，齊人再開局。"
+    :"房主返嚟接管返間房：同一房號，座位同籌碼保留。朋友自動重新連入就會返返自己個位。");
+  return true;
+};
+
 /* ================= client UI + WebRTC networking ================= */
 var NET={role:null,hostCore:null,hostConn:null,conns:{},connSeat:{},
   roomCode:"",myName:"",view:null,intentionalLeave:false,hostGone:false,
@@ -1705,13 +1790,15 @@ var NET={role:null,hostCore:null,hostConn:null,conns:{},connSeat:{},
   probeClients:[],probeTimer:null,probeSeq:0,
   brokers:[],manualPending:{},transportKind:null,lineStatus:"",
   attemptSeq:0,retryFn:null,manualFn:null,connecting:false,
-  lastManualInvite:"",lastManualReply:""};
+  lastManualInvite:"",lastManualReply:"",
+  pendingRestore:null,hostResumed:false,hostBrokerToken:"",saveTimer:null,
+  autoReconnectOn:false,autoReconnectAttempts:0,autoReconnectTimer:null};
 /* 連接各階段嘅 timeout：任何一階段冇回應都唔會無限等，
    唔通就出錯誤訊息加「重試」同「改用手動連接」掣。 */
 var TIMEOUTS={brokerOpen:6000,hostWait:9000,guestWait:15000,stateWait:7000,iceGather:4000};
 var LOCAL={selected:{},drawKey:"",topupAmount:500,botTopupAmount:500,
   settingsSig:"",lobbySig:"",botTopupSig:"",lastPhase:"",raiseKey:"",raiseValue:null,
-  nameEdited:false,chatSig:"",voiceSig:"",manualBoxInit:false};
+  nameEdited:false,chatSig:"",voiceSig:"",manualBoxInit:false,rehostArm:false};
 
 function $(id){return document.getElementById(id);}
 function setConn(text,mode){
@@ -1737,6 +1824,9 @@ function setEntryConnecting(on){
   var c=$("createBtn"),j=$("joinBtn");
   if(c)c.disabled=!!on;
   if(j)j.disabled=!!on;
+  ["resumeHostBtn","freshRoomBtn","clearHostSessionBtn","manualHostBtn"].forEach(function(id){
+    var b=$(id); if(b)b.disabled=!!on;
+  });
   updateEntryActions();
 }
 function showEntryRetry(msg,retryFn,manualFn){
@@ -1758,6 +1848,149 @@ var PUBLIC_GAME_URL="https://klo317-design.github.io/drawmaha/";
 function inviteLink(code){
   return PUBLIC_GAME_URL+"?room="+encodeURIComponent(code||NET.roomCode||"");
 }
+
+/* ---------- 房主身份恢復 ----------
+   房主開房後將房號＋房主身份＋座位／籌碼快照存 localStorage（12 小時有效）。
+   refresh（同一個 tab）或者入返同一房號嘅邀請連結，會自動接管返做房主：
+   用返同一房號重新註冊牽線，朋友嗰邊會自動重新連入返自己個位。
+   閂咗 tab 再入主頁，就㩒「恢復房主身份」；開唔返就「重新開房」開新房。 */
+var HOST_SESSION_KEY="drawmaha-host-session-v1";
+var HOST_ACTIVE_KEY="drawmaha-host-active-v1";
+var HOST_SESSION_TTL=12*60*60*1000;
+function storageGet(store,key){
+  try{return window[store].getItem(key);}catch(e){return null;}
+}
+function storageSet(store,key,val){
+  try{
+    if(val==null)window[store].removeItem(key);
+    else window[store].setItem(key,val);
+  }catch(e){/* 私密模式存唔到就照玩，只係冇自動恢復 */}
+}
+function loadHostSession(){
+  var raw=storageGet("localStorage",HOST_SESSION_KEY);
+  if(!raw)return null;
+  var snap=null;
+  try{snap=JSON.parse(raw);}catch(e){snap=null;}
+  if(!snap||normalizeCode(snap.roomCode).length!==6||!snap.hostName
+     ||!snap.savedAt||Date.now()-snap.savedAt>HOST_SESSION_TTL){
+    storageSet("localStorage",HOST_SESSION_KEY,null);
+    return null;
+  }
+  snap.roomCode=normalizeCode(snap.roomCode);
+  return snap;
+}
+function clearHostSession(){
+  storageSet("localStorage",HOST_SESSION_KEY,null);
+  storageSet("sessionStorage",HOST_ACTIVE_KEY,null);
+  updateResumeBox();
+}
+function saveHostSessionNow(){
+  if(NET.role!=="host"||!NET.hostCore||NET.intentionalLeave)return;
+  var core=NET.hostCore;
+  core.syncStacks();
+  var host=core.humanBySeat("host");
+  var snap={
+    v:1,roomCode:NET.roomCode,hostName:host?host.name:NET.myName,
+    hostStack:host?host.stack:core.settings.startingStack,
+    transportKind:NET.transportKind==="manual"?"manual":"auto",
+    brokerToken:NET.hostBrokerToken||"",
+    savedAt:Date.now(),settings:clone(core.settings),
+    handNo:core.handNo,dealerSeatId:core.dealerSeatId,
+    interrupted:core.handInProgress(),
+    humans:core.humans.filter(function(h){return !h.left;}).map(function(h){
+      return{seatId:h.seatId,name:h.name,stack:h.stack,isHost:!!h.isHost};
+    }),
+    bots:core.bots.map(function(b){return{seatId:b.seatId,stack:b.stack};}),
+    players:core.game?core.game.players.map(function(pl){
+      return{seatId:pl.seatId,stack:pl.stack,totalBet:pl.totalBet};
+    }):[],
+    chat:core.chat.slice(-50),log:core.log.slice(0,24)
+  };
+  storageSet("localStorage",HOST_SESSION_KEY,JSON.stringify(snap));
+  storageSet("sessionStorage",HOST_ACTIVE_KEY,NET.roomCode);
+}
+function scheduleSaveHostSession(){
+  if(NET.saveTimer)return;
+  NET.saveTimer=setTimeout(function(){
+    NET.saveTimer=null;
+    saveHostSessionNow();
+  },600);
+}
+function updateResumeBox(){
+  var box=$("hostResumeBox"),text=$("hostResumeText");
+  if(!box||!text)return;
+  var snap=loadHostSession();
+  var show=!!snap&&!NET.connecting&&!(NET.joined&&NET.role==="host");
+  box.hidden=!show;
+  if(!show)return;
+  var seats=Array.isArray(snap.humans)?snap.humans.length:1;
+  var when=new Date(snap.savedAt);
+  var hh=("0"+when.getHours()).slice(-2),mm=("0"+when.getMinutes()).slice(-2);
+  text.innerHTML="你之前係房號 <b>"+esc(snap.roomCode)+"</b> 嘅房主（"+esc(snap.hostName)
+    +"，"+seats+" 個座位，"+hh+":"+mm+" 存低）。㩒「<b>恢復房主身份</b>」用返同一房號接管返間房，"
+    +"座位同籌碼保留，朋友會自動重新連入；唔想用舊房就「<b>重新開房</b>」開新房號俾新連結朋友。";
+}
+/* 接管返舊房：同一房號重新 host，唔換號，朋友條邀請連結照用得 */
+function resumeHostRoom(snap){
+  snap=snap||loadHostSession();
+  if(!snap)return false;
+  if(!webRtcSupported()){
+    showEntryRetry("呢個瀏覽器唔支援 WebRTC，恢復唔到房主。用邀請連結喺 Safari／Chrome 開呢頁再試。",
+      function(){resumeHostRoom(snap);});
+    return false;
+  }
+  stopProbe();
+  stopGuestAutoReconnect();
+  cleanupPeer();
+  entryError("");
+  hideEntryRetry();
+  $("disconnectPanel").hidden=true;
+  $("entryPanel").hidden=false;
+  $("roomPanel").hidden=true;
+  $("chatPanel").hidden=true;
+  $("gamePanel").hidden=true;
+  var name=sanitizeName(snap.hostName);
+  NET.myName=name;
+  if($("nameInput"))$("nameInput").value=name;
+  if($("roomCodeInput"))$("roomCodeInput").value=snap.roomCode;
+  var attempt=++NET.attemptSeq;
+  NET.intentionalLeave=false;NET.hostGone=false;NET.joined=false;
+  NET.role="host";
+  NET.transportKind=snap.transportKind==="manual"?"manual":"auto";
+  NET.roomCode=snap.roomCode;
+  NET.pendingRestore=snap;
+  NET.hostResumed=true;
+  NET.hostBrokerToken=snap.brokerToken||randomId(16);
+  NET.createAttempts=0;
+  /* 先起好 core 先註冊牽線：朋友一連到就入到房，唔使等齊線路 */
+  NET.hostCore=new HostCore({roomCode:NET.roomCode,hostName:name,
+    onHostView:handleView});
+  NET.hostCore.restoreSnapshot(snap);
+  NET.pendingRestore=null;
+  if(NET.transportKind==="manual"){
+    NET.lineStatus="手動房間";
+    hostReady(name);
+    var box=$("manualInviteBox");
+    if(box)box.open=true;
+    generateManualInvite();
+    entryError("已恢復房主身份（房號 "+snap.roomCode+"）：產生新邀請碼俾朋友入返自己個位。");
+    return true;
+  }
+  setEntryConnecting(true);
+  updateResumeBox();
+  setConn("恢復房主身份中…（房號 "+snap.roomCode+"，多條牽線同時試）","warn");
+  entryError("偵測到你係房號 "+snap.roomCode+" 嘅房主，自動恢復緊，唔使做客人入房。");
+  startHostBrokers(attempt,name);
+  return true;
+}
+/* 後備：唔用舊房，開一間全新房（新房號，朋友要用新連結） */
+function freshRoom(){
+  var snap=loadHostSession();
+  clearHostSession();
+  if(snap&&$("nameInput")&&!LOCAL.nameEdited)$("nameInput").value=sanitizeName(snap.hostName);
+  createRoom();
+}
+
 function manualStatus(id,text,kind){
   var el=$(id);
   if(!el)return;
@@ -1887,12 +2120,14 @@ function renderRoom(view){
   $("roomCodeText").textContent=view.roomCode;
   var linkBtn=$("copyInviteLinkBtn");
   if(linkBtn)linkBtn.hidden=(NET.transportKind==="manual");
+  var rehostBtn=$("rehostBtn");
+  if(rehostBtn)rehostBtn.hidden=!view.isHost;
   $("inviteHint").innerHTML=(NET.transportKind==="manual"&&view.isHost
     ?"你開咗<b>手動房間</b>：用下面「手動邀請朋友」逐個俾邀請碼朋友入嚟。"
     :"㩒「<b>複製邀請連結</b>」俾朋友，佢哋撳入就會<b>自動入房</b>（房號 <b>"
       +esc(view.roomCode)+"</b> 已經喺連結入面），唔使打房號、唔使 copy 邀請碼。"
       +"自動連接會同時試多條牽線，邊條通就用邊條；真係全部唔通，先用下面「手動邀請朋友」。")
-    +(view.isHost?"你係房主，<b>呢個瀏覽器要保持開住</b>，唔好閂 tab。":"");
+    +(view.isHost?"你係房主，出咗去／refresh 入返同一房號會<b>自動恢復房主身份</b>，唔使驚。":"");
   var manualBox=$("manualInviteBox");
   if(manualBox){
     manualBox.hidden=!view.isHost;
@@ -2235,6 +2470,8 @@ function handleView(view){
   sndObserve(view);
   NET.view=view;
   NET.joined=true;
+  stopGuestAutoReconnect();
+  if(view.isHost)scheduleSaveHostSession();
   clearTimeout(NET.joinTimer);
   clearTimeout(NET.createTimer);
   setEntryConnecting(false);
@@ -3268,6 +3505,16 @@ RTCConn.prototype.setup=function(pc,dc){
   pc.onconnectionstatechange=function(){
     if(pc.connectionState==="failed")self.fail("ice-failed");
     else if(pc.connectionState==="closed")self.fail("closed");
+    else if(pc.connectionState==="disconnected"){
+      /* 對方 refresh／閂頁：等幾秒確認唔係網絡閃斷，先當斷線，
+         客人先可以自動重新連線等房主返嚟 */
+      clearTimeout(self.disconnectTimer);
+      self.disconnectTimer=setTimeout(function(){
+        if(pc.connectionState==="disconnected")self.fail("disconnected");
+      },7000);
+    }else if(pc.connectionState==="connected"){
+      clearTimeout(self.disconnectTimer);
+    }
   };
   if(dc)this.attachChannel(dc);
   else pc.ondatachannel=function(ev){self.attachChannel(ev.channel);};
@@ -3972,7 +4219,7 @@ function handleHostConn(conn){
       joinHandled=true;
       var res=NET.hostCore.addHuman(conn.peer,msg.name,function(state){
         if(conn.open)conn.send(state);
-      });
+      },typeof msg.seatId==="string"?msg.seatId.slice(0,64):null);
       if(!res.ok){
         try{conn.send({type:"rejected",reason:res.reason});}catch(e){}
         setTimeout(function(){try{conn.close();}catch(e){}},350);
@@ -4017,6 +4264,8 @@ function hostReady(name){
       onHostView:handleView});
   }
   NET.hostCore.broadcast();
+  saveHostSessionNow();
+  updateResumeBox();
 }
 function openManualEntry(focusId){
   var box=$("manualEntry");
@@ -4027,16 +4276,21 @@ function openManualEntry(focusId){
   if(focusId&&$(focusId))setTimeout(function(){$(focusId).focus();},350);
 }
 function createFailed(reason){
+  var wasResumed=NET.hostResumed;
   cleanupPeer();
   NET.role=null;
   NET.hostCore=null;
   NET.lineStatus="";
   setEntryConnecting(false);
   setConn("開房失敗","warn");
-  showEntryRetry("自動開唔到房，全部牽線都唔通（"+reason+"）。"
-    +"唔使等網絡：㩒「改用手動連接」即刻開手動房間，俾邀請碼朋友入嚟，唔使牽線伺服器。"
-    +"或者換個網絡再重試自動開房。",
-    function(){createRoom();},
+  updateResumeBox();
+  showEntryRetry((wasResumed?"自動恢復唔到房主身份，全部牽線都唔通（":"自動開唔到房，全部牽線都唔通（")+reason+"）。"
+    +"舊房間記錄仲喺度，可以㩒「重試」用返同一房號再接管，或者㩒上面「重新開房」開新房號。"
+    +"唔使等網絡亦得：㩒「改用手動連接」即刻開手動房間，俾邀請碼朋友入嚟，唔使牽線伺服器。",
+    function(){
+      var snap=wasResumed?loadHostSession():null;
+      if(snap)resumeHostRoom(snap);else createRoom();
+    },
     function(){openManualEntry("manualHostBtn");});
 }
 function updateLineStatus(states){
@@ -4107,6 +4361,18 @@ function startHostBrokers(attempt,name){
         }
       },
       onIdTaken:function(){
+        /* 恢復緊嘅房／已經有朋友嘅房：房號已經俾咗朋友，唔可以換號。
+           舊房主註冊殘留通常幾秒就清走，用同一房號＋同一 token 重試接管。 */
+        var mustKeepCode=NET.hostResumed
+          ||(NET.hostCore&&(NET.hostCore.humanCount()>1||NET.hostCore.handNo>0));
+        if(mustKeepCode&&isAttempt(attempt)&&NET.role==="host"){
+          states[i]="failed";
+          failures[i]="舊房主註冊未清走，重試緊";
+          updateLineStatus(states);
+          try{client.close();}catch(e){}
+          if((retryCount||0)<16)scheduleRetry(i,token,(retryCount||0)+1,3000);
+          return;
+        }
         var canRegen=isAttempt(attempt)&&NET.createAttempts<5
           &&(!ready||(NET.hostCore&&NET.hostCore.phase==="lobby"
                       &&NET.hostCore.humanCount()===1));
@@ -4141,7 +4407,7 @@ function startHostBrokers(attempt,name){
     clients[i]=client;
     client.connect();
   }
-  function scheduleRetry(i,token,retryCount){
+  function scheduleRetry(i,token,retryCount,delayOverride){
     /* 邊條線斷咗就背景重連邊條（包括未開到房之前斷嗰啲，
        其他線開通之後佢會自己補返），唔影響已經入房嘅朋友 */
     setTimeout(function(){
@@ -4151,9 +4417,14 @@ function startHostBrokers(attempt,name){
       states[i]="trying";
       updateLineStatus(states);
       startClient(i,token,(retryCount||0)+1);
-    },Math.min(30000,4000*Math.pow(2,Math.min(retryCount||0,3))));
+    },delayOverride!=null?delayOverride
+      :Math.min(30000,4000*Math.pow(2,Math.min(retryCount||0,3))));
   }
-  BROKERS.forEach(function(broker,i){startClient(i,null,0);});
+  /* 用返存低嘅房主 token 註冊：refresh 後舊註冊未清走都認得係同一個房主，
+     唔會俾舊 peer id 殘留擋住接管返間房 */
+  var hostToken=NET.hostBrokerToken||randomId(16);
+  NET.hostBrokerToken=hostToken;
+  BROKERS.forEach(function(broker,i){startClient(i,hostToken,0);});
 }
 function createRoom(){
   var name=readName();if(!name)return;
@@ -4163,13 +4434,18 @@ function createRoom(){
     return;
   }
   stopProbe();
+  stopGuestAutoReconnect();
   cleanupPeer();
   entryError("");
   hideEntryRetry();
   var attempt=++NET.attemptSeq;
   NET.intentionalLeave=false;NET.hostGone=false;NET.joined=false;
-  NET.role="host";NET.transportKind="auto";NET.hostCore=null;
+  NET.role="host";NET.transportKind="auto";
+  NET.pendingRestore=null;NET.hostResumed=false;
+  NET.hostBrokerToken=randomId(16);
   NET.roomCode=generateCode();
+  NET.hostCore=new HostCore({roomCode:NET.roomCode,hostName:name,
+    onHostView:handleView});
   NET.createAttempts=0;
   setEntryConnecting(true);
   setConn("開房中…（多條牽線同時試）","warn");
@@ -4183,13 +4459,18 @@ function createManualRoom(){
     return;
   }
   stopProbe();
+  stopGuestAutoReconnect();
   cleanupPeer();
   entryError("");
   hideEntryRetry();
   NET.attemptSeq++;
   NET.intentionalLeave=false;NET.hostGone=false;NET.joined=false;
-  NET.role="host";NET.transportKind="manual";NET.hostCore=null;
+  NET.role="host";NET.transportKind="manual";
+  NET.pendingRestore=null;NET.hostResumed=false;
+  NET.hostBrokerToken=randomId(16);
   NET.roomCode=generateCode();
+  NET.hostCore=new HostCore({roomCode:NET.roomCode,hostName:name,
+    onHostView:handleView});
   NET.lineStatus="手動房間";
   hostReady(name);
   var box=$("manualInviteBox");
@@ -4299,6 +4580,41 @@ function completeManualReply(){
   });
 }
 
+/* 客人自動重新連線：房主 refresh／出咗去再入返，客人唔使㩒任何掣，
+   會自己試返同一房號，房主一接管返間房就自動返返自己個位。
+   試足一段時間都唔得先停，唔會無限咁試落去。 */
+var AUTO_RECONNECT_MAX=36;
+function stopGuestAutoReconnect(){
+  NET.autoReconnectOn=false;
+  NET.autoReconnectAttempts=0;
+  clearTimeout(NET.autoReconnectTimer);
+  NET.autoReconnectTimer=null;
+}
+function startGuestAutoReconnect(){
+  if(NET.transportKind==="manual"||NET.intentionalLeave||NET.role!=="guest")return;
+  if(NET.autoReconnectOn)return;
+  NET.autoReconnectOn=true;
+  NET.autoReconnectAttempts=0;
+  scheduleGuestAutoReconnect(2500);
+}
+function scheduleGuestAutoReconnect(delayMs){
+  if(!NET.autoReconnectOn||NET.intentionalLeave)return;
+  clearTimeout(NET.autoReconnectTimer);
+  NET.autoReconnectTimer=setTimeout(function(){
+    if(!NET.autoReconnectOn||NET.intentionalLeave||NET.role!=="guest")return;
+    if(NET.autoReconnectAttempts>=AUTO_RECONNECT_MAX){
+      stopGuestAutoReconnect();
+      showDisconnect("等咗好耐都連唔返房主，房主可能未返嚟。可以㩒「重新連線」再試；"
+        +"或者離開房間，叫房主俾邀請連結你入返。",true);
+      return;
+    }
+    NET.autoReconnectAttempts++;
+    cleanupPeer();
+    NET.joined=false;
+    joinRoom(true);
+  },delayMs==null?6000:delayMs);
+}
+
 /* 客人連接（自動／手動共用）。
    ctx 回調：onOpen（channel 開咗，return false 即係唔用呢條）、
    onCloseBeforeJoin、onNoState。 */
@@ -4311,7 +4627,8 @@ function handleGuestConn(conn,ctx){
     }
     opened=true;
     NET.hostConn=conn;
-    try{conn.send({type:"join",name:ctx.name});}catch(e){}
+    try{conn.send({type:"join",name:ctx.name,
+      seatId:NET.view?NET.view.youSeatId:null});}catch(e){}
     clearTimeout(NET.joinTimer);
     NET.joinTimer=setTimeout(function(){
       if(!NET.joined&&isAttempt(ctx.attempt))ctx.onNoState();
@@ -4340,8 +4657,10 @@ function handleGuestConn(conn,ctx){
       return;
     }
     if(msg.type==="hostLeft"){
-      NET.hostGone=true;
-      showDisconnect("房主已經離開，房間結束。多謝玩 Drawmaha！",false);
+      /* 房主出咗去：如果佢入返嚟恢復房主身份，呢度會自動重新連入返自己個位 */
+      showDisconnect("房主出咗去。如果房主入返嚟，佢會自動恢復房主身份，"
+        +"你亦會自動重新連入返自己個位，唔使㩒任何掣；唔想等就離開房間。",true);
+      startGuestAutoReconnect();
     }
   });
   conn.on("close",function(){
@@ -4350,7 +4669,8 @@ function handleGuestConn(conn,ctx){
       showDisconnect("同房主嘅連接斷咗，可能係網絡問題，或者房主閂咗瀏覽器。"
         +(NET.transportKind==="manual"
           ?"手動連接要叫房主再俾新邀請碼，用返同一個名喺「手動連接」入返自己個位。"
-          :"用返同一個名重新連線，可以返返你原本個位。"),true);
+          :"而家會自動重新連線：房主 refresh／入返嚟恢復房主身份之後，你會自動返返自己個位，唔使㩒任何掣。"),true);
+      startGuestAutoReconnect();
     }else if(!opened){
       ctx.onCloseBeforeJoin(conn);
     }
@@ -4358,15 +4678,22 @@ function handleGuestConn(conn,ctx){
   });
   conn.on("error",function(){
     if(NET.joined&&NET.hostConn===conn&&!NET.intentionalLeave
-       &&!NET.hostGone&&isAttempt(ctx.attempt))
-      showDisconnect("連接出錯，可能已經同房主斷線。試吓重新連線。",true);
+       &&!NET.hostGone&&isAttempt(ctx.attempt)){
+      showDisconnect("連接出錯，可能已經同房主斷線。而家會自動重新連線，房主返嚟就自動返位。",true);
+      startGuestAutoReconnect();
+    }
   });
 }
 function joinFailed(isReconnect,reason){
   cleanupPeer();
   setEntryConnecting(false);
   if(isReconnect){
-    showDisconnect("重新連線失敗：搵唔到房主，房主可能已經離開或者閂咗瀏覽器。可以再試重新連線；或者離開房間，叫房主俾邀請碼你用「手動連接」入返。",true);
+    var auto=NET.autoReconnectOn&&!NET.intentionalLeave
+      &&NET.autoReconnectAttempts<AUTO_RECONNECT_MAX;
+    showDisconnect(auto
+      ?"仲搵唔到房主（房主可能 refresh 緊／未入返嚟）。會自動再試，房主一恢復房主身份你就自動返返自己個位；唔想等就離開房間。"
+      :"重新連線失敗：搵唔到房主，房主可能已經離開或者閂咗瀏覽器。可以再試重新連線；或者離開房間，叫房主俾邀請連結你入返。",true);
+    if(auto)scheduleGuestAutoReconnect(6000);
     return;
   }
   NET.role=null;
@@ -4393,6 +4720,14 @@ function joinRoom(isReconnect){
     showEntryRetry("呢個瀏覽器唔支援 WebRTC，入唔到房。用邀請連結喺 Safari／Chrome 開呢頁再試。",
       function(){joinRoom(false);});
     return;
+  }
+  if(!isReconnect){
+    /* 入返自己間房：你係房主，唔好做客人入房，直接接管返做房主 */
+    var ownSession=loadHostSession();
+    if(ownSession&&ownSession.roomCode===code){
+      resumeHostRoom(ownSession);
+      return;
+    }
   }
   stopProbe();
   cleanupPeer();
@@ -4593,13 +4928,18 @@ function cancelConnecting(){
   entryError("");
   manualStatus("manualGuestStatus","");
   setConn("未連接","");
+  updateResumeBox();
 }
 function leaveRoom(){
   SND.prev=null;
+  /* 房主離開前存低快照：入返嚟可以恢復房主身份接管返間房 */
+  if(NET.role==="host")saveHostSessionNow();
   NET.intentionalLeave=true;
   NET.attemptSeq++;
+  stopGuestAutoReconnect();
   stopVoiceLocal(true);
   stopProbe();
+  storageSet("sessionStorage",HOST_ACTIVE_KEY,null);
   if(NET.role==="host"){
     Object.keys(NET.conns).forEach(function(seatId){
       try{NET.conns[seatId].send({type:"hostLeft"});}catch(e){}
@@ -4609,7 +4949,21 @@ function leaveRoom(){
       try{NET.hostConn.send({type:"leave"});}catch(e){}
     }
   }
-  setTimeout(cleanupPeer,250);
+  /* 只閂離開嗰陣嘅舊連接：即刻重新開房／恢復房主都唔會俾呢個
+     延遲清理誤殺新房嘅牽線（之前快速出入開唔到房嘅其中一個原因） */
+  var oldBrokers=NET.brokers.slice(),oldConns=NET.conns,oldHostConn=NET.hostConn,
+      oldManual=NET.manualPending;
+  NET.brokers=[];NET.conns={};NET.connSeat={};NET.hostConn=null;NET.manualPending={};
+  setTimeout(function(){
+    oldBrokers.forEach(function(c){try{c.close();}catch(e){}});
+    Object.keys(oldManual).forEach(function(id){
+      try{oldManual[id].close();}catch(e){}
+    });
+    Object.keys(oldConns).forEach(function(seatId){
+      try{oldConns[seatId].close();}catch(e){}
+    });
+    if(oldHostConn){try{oldHostConn.close();}catch(e){}}
+  },250);
   NET.role=null;NET.hostCore=null;NET.view=null;NET.joined=false;
   NET.hostGone=false;NET.transportKind=null;NET.lineStatus="";
   LOCAL.settingsSig="";LOCAL.lobbySig="";LOCAL.botTopupSig="";LOCAL.lastPhase="";
@@ -4624,6 +4978,10 @@ function leaveRoom(){
   hideEntryRetry();
   setConn("未連接","");
   entryError("");
+  LOCAL.rehostArm=false;
+  var rehostBtn=$("rehostBtn");
+  if(rehostBtn)rehostBtn.textContent="重新開房";
+  updateResumeBox();
 }
 
 /* ---------- events ---------- */
@@ -4632,7 +4990,21 @@ function initUI(){
   var params=new URLSearchParams(window.location.search);
   var roomParam=params.get("room");
   var hashMatch=String(window.location.hash||"").match(/m=(DMH1G?\.[A-Za-z0-9\-_]+)/);
-  if(roomParam&&!hashMatch){
+  /* 房主恢復：入返同一房號嘅邀請連結，或者 refresh（同一個 tab 仲記得
+     自己係房主），自動接管返做房主，唔會變咗做客人入唔到房。
+     閂咗 tab 再入主頁就唔自動開，顯示「恢復房主身份」掣俾你揀。 */
+  var hostSession=loadHostSession();
+  var activeHostCode=storageGet("sessionStorage",HOST_ACTIVE_KEY);
+  var resumedOnLoad=false;
+  if(hostSession&&!hashMatch){
+    var paramCode=roomParam?normalizeCode(roomParam):"";
+    if(paramCode===hostSession.roomCode
+       ||(!roomParam&&activeHostCode===hostSession.roomCode)){
+      resumedOnLoad=resumeHostRoom(hostSession);
+    }
+  }
+  if(!resumedOnLoad)updateResumeBox();
+  if(roomParam&&!hashMatch&&!resumedOnLoad){
     var inviteCode=normalizeCode(roomParam);
     $("roomCodeInput").value=inviteCode;
     /* 朋友撳邀請連結：先暫定下一個預設名，向房主確認邊個名未用過，
@@ -4658,7 +5030,7 @@ function initUI(){
     }
   }
   /* 連結尾 #m=邀請碼：自動填入手動連接，朋友㩒產生回覆碼就得 */
-  if(hashMatch){
+  if(hashMatch&&!resumedOnLoad){
     $("manualInviteInput").value=hashMatch[1];
     if(!LOCAL.nameEdited)$("nameInput").value=DEFAULT_NAMES[1];
     openManualEntry(null);
@@ -4681,6 +5053,41 @@ function initUI(){
       probeDebounce=setTimeout(function(){probeNextName(code);},500);
   });
   $("createBtn").addEventListener("click",function(){createRoom();});
+  $("resumeHostBtn").addEventListener("click",function(){
+    var snap=loadHostSession();
+    if(snap)resumeHostRoom(snap);else updateResumeBox();
+  });
+  $("freshRoomBtn").addEventListener("click",function(){freshRoom();});
+  $("clearHostSessionBtn").addEventListener("click",function(){
+    clearHostSession();
+    entryError("已清除舊房間記錄，而家可以開新房或者入朋友間房。");
+  });
+  $("rehostBtn").addEventListener("click",function(){
+    if(NET.role!=="host")return;
+    var btn=this;
+    if(!LOCAL.rehostArm){
+      LOCAL.rehostArm=true;
+      btn.textContent="確定重新開房？朋友要用新連結";
+      setTimeout(function(){
+        LOCAL.rehostArm=false;
+        btn.textContent="重新開房";
+      },4500);
+      return;
+    }
+    LOCAL.rehostArm=false;
+    btn.textContent="重新開房";
+    /* 後備掣：間房卡住就成間棄掉，開新房號俾新連結朋友 */
+    var myName=NET.myName;
+    leaveRoom();
+    clearHostSession();
+    if(myName)$("nameInput").value=myName;
+    createRoom();
+  });
+  /* refresh／閂頁前即刻存低房主快照，入返先接管得返 */
+  window.addEventListener("pagehide",function(){saveHostSessionNow();});
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden)saveHostSessionNow();
+  });
   $("joinBtn").addEventListener("click",function(){joinRoom(false);});
   $("entryRetryBtn").addEventListener("click",function(){
     var fn=NET.retryFn;
@@ -4759,6 +5166,9 @@ function initUI(){
       manualStatus("manualGuestStatus","叫房主再俾一個新邀請碼，貼上產生新回覆碼，用返同一個名入返自己個位。");
       return;
     }
+    stopGuestAutoReconnect();
+    NET.autoReconnectOn=true;
+    NET.autoReconnectAttempts=0;
     cleanupPeer();
     NET.joined=false;
     joinRoom(true);
@@ -4899,6 +5309,11 @@ var DrawmahaMP={HostCore:HostCore,eval5:eval5,bestOmaha:bestOmaha,
     inviteLink:inviteLink,probeNextName:probeNextName,
     encodeManualCode:encodeManualCode,decodeManualCode:decodeManualCode,
     createRoom:createRoom,joinRoom:joinRoom,cancelConnecting:cancelConnecting,
+    loadHostSession:loadHostSession,clearHostSession:clearHostSession,
+    saveHostSessionNow:saveHostSessionNow,resumeHostRoom:resumeHostRoom,
+    freshRoom:freshRoom,updateResumeBox:updateResumeBox,
+    startGuestAutoReconnect:startGuestAutoReconnect,
+    stopGuestAutoReconnect:stopGuestAutoReconnect,
     createManualRoom:createManualRoom,joinManual:joinManual,
     generateManualInvite:generateManualInvite,completeManualReply:completeManualReply,
     VOICE:VOICE,joinVoice:joinVoice,leaveVoice:leaveVoice,toggleMute:toggleMute,
