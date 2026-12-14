@@ -503,10 +503,10 @@
 
   <section class="panel" id="entryPanel" aria-label="開房或入房">
     <h2>入名，開房或者入房</h2>
-    <p class="muted">間房最多 10 位真人：頭 8 位坐枱打牌，第 9–10 位做觀眾／聊天，唔佔座位、睇唔到底牌（明牌／show 牌除外），可以打字同開語音（最多 8 人同時開咪）。坐枱玩家只會見到自己嘅底牌，其他人係暗牌。名已經預填好（房主康師傅，入房嘅朋友依次健SIR、KNY、JASON大魚、0 SIR…）。入房前喺呢度改名，㩒「加入房間」就用當時名欄嘅名入；入房後大堂都可以改名同步俾所有人。</p>
+    <p class="muted">間房最多 10 位真人：頭 8 位坐枱打牌，第 9–10 位做觀眾／聊天，唔佔座位、睇唔到底牌（明牌／show 牌除外），可以打字同開語音（最多 8 人同時開咪）。坐枱玩家只會見到自己嘅底牌，其他人係暗牌。名已經預填好（房主ABC，入房嘅朋友依次健SIR、KNY、JASON大魚、0 SIR…）。入房前喺呢度改名，㩒「加入房間」就用當時名欄嘅名入；入房後大堂都可以改名同步俾所有人。</p>
     <div class="field" style="margin-top:10px">
       <label for="nameInput">你嘅名</label>
-      <input id="nameInput" type="text" maxlength="12" value="康師傅" placeholder="例如：康師傅" autocomplete="off">
+      <input id="nameInput" type="text" maxlength="12" value="ABC" placeholder="例如：ABC" autocomplete="off">
     </div>
     <div class="entry-grid">
       <div>
@@ -685,7 +685,7 @@ var STAGE_NAME={
   showdown:["攤牌","Showdown"], over:["本局結束",""]
 };
 /* 預設玩家名：房主用第一個，入房真人同 bot 補位依次用未用過嘅名，全部可以自己改 */
-var DEFAULT_NAMES=["康師傅","健SIR","KNY","JASON大魚","0 SIR"];
+var DEFAULT_NAMES=["ABC","健SIR","KNY","JASON大魚","0 SIR"];
 var FALLBACK_NAMES=["小志","阿May","阿強","美玲","肥仔","Karen"];
 var BOT_NAME_POOL=DEFAULT_NAMES.slice(1).concat(FALLBACK_NAMES);
 var BOT_DEFS=[
@@ -2311,7 +2311,8 @@ function resumeHostRoom(snap){
 function freshRoom(){
   var snap=loadHostSession();
   clearHostSession();
-  if(snap&&$("nameInput")&&!LOCAL.nameEdited)$("nameInput").value=sanitizeName(snap.hostName);
+  if(snap&&$("nameInput")&&!LOCAL.nameEdited)
+    $("nameInput").value=snap.hostName==="康師傅"?DEFAULT_NAMES[0]:sanitizeName(snap.hostName);
   createRoom();
 }
 
