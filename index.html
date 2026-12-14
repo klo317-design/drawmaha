@@ -246,10 +246,22 @@
     border:3px solid var(--back-edge,#f3ead2)}
   .card.open-card{outline:3px solid var(--gold2);outline-offset:1px}
   .card.shown-card{outline:3px solid var(--gold2);outline-offset:1px}
-  .card .showlab{position:absolute;top:-16px;left:50%;transform:translateX(-50%);
-    background:var(--gold);color:#231a00;line-height:1.35;
-    font-size:.62rem;font-weight:900;border-radius:999px;padding:0 7px;z-index:2;white-space:nowrap}
-  .result .card .showlab{display:none}
+  /* Show 牌提示：牌右上角圓形細眼仔，唔遮牌面。
+     未 show＝灰底空心眼（㩒牌可以 show）；show 緊＝金底實心眼＋金邊 */
+  .card .eye-badge{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;z-index:2;pointer-events:none;
+    background:#9aa39c;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.30),inset 0 0 0 1px rgba(0,0,0,.18)}
+  .card .eye-badge svg{width:15px;height:15px;display:block}
+  .card .eye-badge .eye-shape{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+  .card .eye-badge .eye-pupil{fill:none;stroke:currentColor;stroke-width:1.7}
+  .card .eye-badge.on{background:linear-gradient(160deg,var(--gold2),var(--gold));color:#231a00;
+    box-shadow:0 1px 5px rgba(0,0,0,.38),inset 0 0 0 1px rgba(35,26,0,.28)}
+  .card .eye-badge.on .eye-shape{fill:currentColor;stroke:currentColor}
+  .card .eye-badge.on .eye-pupil{fill:var(--gold2);stroke:none}
+  .card.mini .eye-badge{top:2px;right:2px;width:15px;height:15px}
+  .card.mini .eye-badge svg{width:11px;height:11px}
+  .result .shown-cards .card.mini .eye-badge{width:13px;height:13px}
+  .result .shown-cards .card.mini .eye-badge svg{width:9px;height:9px}
   .shown-cards{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
   .result .shown-cards .card.mini{width:26px;height:36px;border-radius:4px}
   .result .shown-cards .card.mini .r{font-size:.72rem}
@@ -2360,13 +2372,19 @@ function playerName(view,seatId){
   }
   return "";
 }
+function eyeBadgeHTML(shown){
+  return '<span class="eye-badge'+(shown?" on":"")+'" aria-hidden="true">'
+    +'<svg viewBox="0 0 24 24" focusable="false">'
+    +'<path class="eye-shape" d="M2 12c2.8-4.2 6.2-6.3 10-6.3S19.2 7.8 22 12c-2.8 4.2-6.2 6.3-10 6.3S4.8 16.2 2 12z"/>'
+    +'<circle class="eye-pupil" cx="12" cy="12" r="3"/></svg></span>';
+}
 function cardHTML(c,cls,forceFace){
   if(!c||c.back)return '<div class="card back '+cls+'" aria-label="暗牌"></div>';
   return '<div class="card '+(RED[c.s]?"red":"")+" "+cls+(c.open?" open-card":"")
     +(c.shown?" shown-card":"")+'" aria-label="'+cardName(c)+(c.shown?"（Show 緊）":"")+'">'
     +(c.open?'<span class="openlab">明牌</span>':"")
     +'<span class="r">'+rl(c.r)+'</span><span class="s">'+SUITS[c.s]+"</span>"
-    +(c.shown?'<span class="showlab">Show</span>':"")+"</div>";
+    +(c.shown?eyeBadgeHTML(true):"")+"</div>";
 }
 function topupHTML(compact){
   return '<div class="row"><span class="title">Top up 自己籌碼</span>'
@@ -2890,7 +2908,7 @@ function renderGame(view){
       var inner=(c.open?'<span class="openlab">明牌</span>':"")
         +'<span class="r">'+rl(c.r)+'</span><span class="s">'+SUITS[c.s]+"</span>"
         +(sel?'<span class="discardlab">棄掉</span>':"")
-        +(canShow&&c.shown?'<span class="showlab">Show 緊</span>':"");
+        +(canShow?eyeBadgeHTML(!!c.shown):"");
       var cls="card big"+(RED[c.s]?" red":"")+(sel?" selected":"")+(c.open?" open-card":"")
         +(canShow&&c.shown?" shown-card":"");
       if(inDraw)return '<button type="button" class="'+cls+'" data-card="'+idx+'" aria-pressed="'+!!sel
@@ -2908,7 +2926,7 @@ function renderGame(view){
         :"<br>Omaha 一半要等 Flop 開出先計到。";
     }else if(me.folded&&!canShow)hint="你已棄牌，呢局冇你份。";
     if(canShow)hint=(hint?hint+"<br>":"")
-      +"局完咗：<b>㩒自己嘅牌</b>可以逐張 show 畀其他人睇，再㩒收返。";
+      +"局完咗：<b>㩒自己嘅牌</b>（右上角眼仔）可以逐張 show 畀其他人睇，金色實心眼即係 show 緊，再㩒收返。";
     var tags="";
     if(G.dealerSeatId===view.youSeatId)tags+='<span class="dbtn" title="莊家 Dealer">D</span>';
     if(G.sbSeatId===view.youSeatId&&G.stage!=="over")tags+='<span class="blindtag">SB 小盲</span>';
