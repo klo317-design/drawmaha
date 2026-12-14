@@ -1,0 +1,4253 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Drawmaha 多人版</title>
+<!-- 連接層係自己寫嘅 WebRTC，唔靠任何 CDN library：
+     自動牽線同時試多條免費線路——PeerJS 主 broker（0.peerjs.com）
+     加三個公共 MQTT broker over WSS（EMQX／HiveMQ／Eclipse），
+     邊條通就用邊條；ICE 有多個 STUN 加免費 TURN 中繼做後備。
+     全部唔通先用邀請碼／回覆碼手動連接（零伺服器）。
+     牽線只交換 SDP／ICE，遊戲資料瀏覽器之間 DTLS 加密直連
+     （直連唔通先經 TURN 中繼，內容仍然加密）；
+     每個階段都有 timeout，唔會卡死喺開房中。
+     呢版係放 GitHub Pages 俾朋友撳邀請連結自動入房嘅完整版。 -->
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#dfe7dc; --panel:#f4f6f0; --ink:#16241b; --muted:#5a6b5e;
+    --felt:#14532d; --felt2:#0b3a1f; --rail:#3b2a1a; --gold:#c9a227; --gold2:#e8c85a;
+    --card:#fffdf6; --red:#c0272d; --black:#1c2430;
+    --accent:#8a6508; --btn:#14532d; --btn-ink:#fff; --danger:#b3261e; --line:#c3cec0;
+    --chip:#1d4ed8; --input:#fff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a120d; --panel:#14201a; --ink:#e9f0e8; --muted:#9db3a4;
+      --felt:#14532d; --felt2:#082c17; --rail:#241a10; --gold:#c9a227; --gold2:#e8c85a;
+      --card:#fffdf6; --accent:#e8c85a; --btn:#1e7a43; --danger:#e0655f; --line:#2a3d31; --input:#0e1a13;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;cursor:pointer;min-height:38px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input,select{font-family:inherit}
+  .wrap{max-width:1060px;margin:0 auto;padding:14px 14px 28px}
+  header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:10px}
+  header.top h1{font-family:"Songti TC","PMingLiU",Georgia,serif;font-size:clamp(1.5rem,4vw,2.1rem);margin:0;letter-spacing:.02em}
+  header.top h1 .sub{font-size:.55em;color:var(--muted);font-weight:700;margin-left:.4em}
+  .top .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:6px 12px;font-weight:700;font-size:.92rem;white-space:nowrap}
+  .pill b{color:var(--accent)}
+  header.top .pill{white-space:normal;max-width:100%}
+  .pill .dot{width:9px;height:9px;border-radius:50%;background:#9aa79c;flex:none}
+  .pill .dot.on{background:#22a355;box-shadow:0 0 0 3px rgba(34,163,85,.25)}
+  .pill .dot.warn{background:#d97706;box-shadow:0 0 0 3px rgba(217,119,6,.25)}
+  .ghost-btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;
+    padding:8px 16px;font-weight:700;font-size:.95rem}
+  .ghost-btn:hover{border-color:var(--gold)}
+  .notice{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:10px 14px;
+    font-size:.94rem;line-height:1.6;margin-bottom:12px}
+  .notice b{color:var(--accent)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 17px;margin-bottom:14px}
+  .panel h2{margin:0 0 6px;font-size:1.18rem}
+  .panel h3{margin:0 0 9px;font-size:1.02rem}
+  .muted{color:var(--muted);line-height:1.6;font-size:.94rem}
+  .error{color:var(--danger);font-weight:800;line-height:1.55;min-height:1.4em;margin-top:8px}
+  .entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+  .field label{display:block;font-weight:900;margin-bottom:6px}
+  .field input{width:100%;background:var(--input);color:var(--ink);border:1.5px solid var(--line);
+    border-radius:12px;padding:11px 13px;font-size:1.05rem;min-height:46px}
+  .field input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+  #roomCodeInput{text-transform:uppercase;letter-spacing:.18em;font-weight:900;text-align:center}
+  .big-btn{width:100%;border:none;border-radius:14px;padding:13px 10px;font-size:1.08rem;font-weight:900;
+    background:var(--btn);color:var(--btn-ink);margin-top:10px}
+  .big-btn.alt{background:linear-gradient(160deg,#d9ae2e,#a97e0d);color:#231a00}
+  .big-btn small{display:block;font-size:.76rem;font-weight:700;opacity:.85;margin-top:2px}
+  .room-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+  .room-code{font-size:1.7rem;font-weight:900;letter-spacing:.22em;color:var(--accent)}
+  .room-head .spacer{flex:1}
+  .pillrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .player-list{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .player-list li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);
+    border-radius:12px;padding:8px 12px;font-weight:700;background:var(--bg)}
+  .player-list .who-name{font-weight:900}
+  .player-list .stack{margin-left:auto;color:var(--accent);font-weight:900;white-space:nowrap}
+  .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.74rem;font-weight:900;white-space:nowrap}
+  .tag.host{background:var(--gold);color:#231a00}
+  .tag.you{background:var(--btn);color:#fff}
+  .tag.bot{background:rgba(127,127,127,.22);color:var(--ink);border:1px solid var(--line)}
+  .tag.off{background:var(--danger);color:#fff}
+  .tag.wait{background:transparent;border:1.5px dashed var(--gold);color:var(--accent)}
+  .kick-btn{border:1.5px solid var(--danger);color:var(--danger);background:transparent;border-radius:999px;
+    padding:4px 12px;font-weight:800;font-size:.85rem}
+  details.settings-box{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+  details.settings-box summary{cursor:pointer;font-weight:900;font-size:1.02rem;min-height:38px;display:flex;align-items:center}
+  .settings{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:8px}
+  .set-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .set-label{font-weight:900}
+  .seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;gap:3px;flex-wrap:wrap}
+  .seg button{border:none;background:transparent;color:var(--muted);font-weight:800;border-radius:999px;padding:7px 14px;font-size:.92rem;min-height:38px}
+  .seg button.active{background:var(--btn);color:var(--btn-ink)}
+  .set-status{flex:1 1 100%;color:var(--muted);font-size:.9rem;line-height:1.55}
+  .set-status b{color:var(--accent)}
+  .bot-pickers{display:flex;flex-wrap:wrap;gap:8px 14px;flex:1 1 100%}
+  .bot-picker{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.92rem}
+  .bot-picker select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;
+    padding:6px 10px;font-weight:700;font-size:.9rem;min-height:38px;cursor:pointer}
+  .stepper{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);
+    border-radius:999px;padding:3px}
+  .stepper button{border:none;background:transparent;color:var(--ink);font-weight:900;font-size:1.05rem;
+    width:40px;height:38px;border-radius:999px}
+  .stepper button:hover{background:var(--panel)}
+  .stepper .amt{min-width:76px;text-align:center;font-weight:900;color:var(--accent)}
+  .topup-box{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+  .topup-box .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .topup-box .title{font-weight:900}
+  .quick-btn{border:1.5px solid var(--gold);color:var(--accent);background:transparent;border-radius:999px;
+    padding:7px 16px;font-weight:900;font-size:.95rem;min-height:40px}
+  .quick-btn:hover{background:rgba(201,162,39,.15)}
+  .confirm-btn{border:none;border-radius:999px;padding:9px 20px;font-weight:900;background:var(--btn);color:#fff;min-height:42px}
+  .disconnect-panel{border:2px solid var(--danger);border-radius:18px;padding:16px 17px;margin-bottom:14px;
+    background:var(--panel);line-height:1.65}
+  .disconnect-panel h2{margin:0 0 6px;color:var(--danger);font-size:1.15rem}
+  .btnrow{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+  .btnrow.left{justify-content:flex-start;margin-top:10px}
+
+  /* ---------- table ---------- */
+  .table{position:relative;border-radius:28px;padding:16px 14px 14px;
+    background:radial-gradient(ellipse at 50% 38%,#1d6b3c 0%,var(--felt) 45%,var(--felt2) 100%);
+    border:10px solid var(--rail);
+    box-shadow:inset 0 0 0 2px rgba(232,200,90,.35),inset 0 0 60px rgba(0,0,0,.45),0 14px 34px rgba(0,0,0,.28);
+    color:#f2f6ef}
+  .seats{display:grid;gap:10px}
+  .seats-1{grid-template-columns:minmax(190px,330px);justify-content:center}
+  .seats-2{grid-template-columns:repeat(2,1fr)}
+  .seats-3{grid-template-columns:repeat(3,1fr)}
+  .seats-4{grid-template-columns:repeat(4,1fr)}
+  .seats-5{grid-template-columns:repeat(5,1fr)}
+  .seats-6{grid-template-columns:repeat(6,1fr)}
+  .seat{background:rgba(0,0,0,.28);border:1.5px solid rgba(255,255,255,.16);border-radius:16px;
+    padding:9px 10px 10px;text-align:center;transition:border-color .2s,box-shadow .2s,opacity .2s;min-width:0}
+  .seat.turn{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(232,200,90,.55),0 0 18px rgba(232,200,90,.35)}
+  .seat.folded{opacity:.42}
+  .seat.winner{border-color:var(--gold2);background:rgba(201,162,39,.22)}
+  .seat.offline{border-style:dashed;border-color:rgba(255,120,110,.7)}
+  .seat .name{font-weight:900;font-size:1rem;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+  .seat .stack{font-size:.86rem;color:#cfe3d2;font-weight:700}
+  .seat .status{font-size:.8rem;color:var(--gold2);font-weight:700;min-height:1.15em}
+  .dbtn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
+    background:#fff;color:#111;font-size:.72rem;font-weight:900;border:2px dashed #999;flex:none}
+  .blindtag{background:var(--gold);color:#231a00;border-radius:6px;padding:0 6px;font-size:.72rem;font-weight:900}
+  .betbadge{display:inline-block;margin-top:4px;background:var(--chip);color:#fff;font-weight:900;font-size:.82rem;
+    border-radius:999px;padding:2px 10px;border:2px dashed rgba(255,255,255,.65)}
+  .betbadge.allin{background:var(--danger)}
+  .minicards{display:flex;justify-content:center;gap:3px;margin-top:7px;flex-wrap:wrap}
+  .drawbadge{display:inline-block;margin-top:5px;background:rgba(232,200,90,.18);border:1px solid rgba(232,200,90,.6);
+    color:var(--gold2);border-radius:999px;padding:1px 9px;font-size:.76rem;font-weight:700}
+  .styletag{display:inline-block;margin-top:3px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.35);
+    color:#e8f0e6;border-radius:999px;padding:0 8px;font-size:.72rem;font-weight:800;white-space:nowrap}
+  .styletag.offtag{background:rgba(179,38,30,.55);border-color:rgba(255,150,140,.8);color:#fff}
+
+  /* ---------- cards ---------- */
+  .card{width:52px;height:74px;background:var(--card);border-radius:8px;color:var(--black);
+    box-shadow:0 3px 8px rgba(0,0,0,.35);position:relative;flex:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-weight:900;line-height:1.05;user-select:none}
+  .card .r{font-size:1.28rem}
+  .card .s{font-size:1.15rem}
+  .card.red{color:var(--red)}
+  .card.mini{width:34px;height:48px;border-radius:6px}
+  .card.mini .r{font-size:.92rem}.card.mini .s{font-size:.82rem}
+  .card.back{background:
+      repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 4px,transparent 4px 8px),
+      linear-gradient(145deg,#7c1d24,#4d1016);
+    border:3px solid #f3ead2}
+  .card.open-card{outline:3px solid var(--gold2);outline-offset:1px}
+  .card .openlab{position:absolute;top:-9px;right:-6px;background:var(--gold);color:#231a00;font-size:.62rem;
+    font-weight:900;border-radius:6px;padding:1px 5px;box-shadow:0 2px 5px rgba(0,0,0,.3);z-index:2}
+  @keyframes dealin{from{opacity:0;transform:translateY(-10px) rotate(-2deg)}to{opacity:1;transform:none}}
+  .card.deal{animation:dealin .35s ease both}
+  @media (prefers-reduced-motion:reduce){.card.deal{animation:none}.seat{transition:none}}
+  .center{text-align:center;padding:10px 4px 4px}
+  .stage-line{font-weight:900;font-size:1.02rem;letter-spacing:.04em;color:#eaf3e8}
+  .stage-line .en{color:var(--gold2);font-size:.85em;margin-left:.45em}
+  .potline{margin-top:3px;font-size:1.05rem;font-weight:700;color:#d9ead9}
+  .potline b{color:var(--gold2);font-size:1.3rem}
+  .board{display:flex;justify-content:center;gap:8px;margin-top:9px;min-height:68px;align-items:center;flex-wrap:wrap}
+  .board .card{width:48px;height:68px}
+  .board .slot{width:48px;height:68px;border-radius:8px;border:2px dashed rgba(255,255,255,.28);flex:none}
+  .board-label{font-size:.78rem;color:#b9d2ba;font-weight:700;margin-top:6px;letter-spacing:.06em;line-height:1.6}
+  .player-zone{margin-top:14px;background:rgba(0,0,0,.30);border:1.5px solid rgba(255,255,255,.16);
+    border-radius:18px;padding:12px;text-align:center;transition:border-color .2s,box-shadow .2s}
+  .player-zone.turn{border-color:var(--gold2);box-shadow:0 0 0 2px rgba(232,200,90,.55),0 0 18px rgba(232,200,90,.35)}
+  .player-zone.folded{opacity:.55}
+  .player-head{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;font-weight:900}
+  .player-head .stack{color:#cfe3d2}
+  .hand{display:flex;justify-content:center;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .hand .card.big{width:clamp(48px,13.8vw,76px);height:clamp(68px,19.3vw,106px);border-radius:10px}
+  .hand .card.big .r{font-size:clamp(1.5rem,5vw,2.1rem)}
+  .hand .card.big .s{font-size:clamp(1.3rem,4.4vw,1.8rem)}
+  .hand button.card{border:none;padding:0}
+  .hand .card.selected{transform:translateY(-14px);outline:3px solid #ff7a72;outline-offset:1px}
+  .hand .card .discardlab{position:absolute;bottom:-10px;left:50%;transform:translateX(-50%);background:var(--danger);color:#fff;
+    font-size:.68rem;font-weight:900;border-radius:6px;padding:1px 7px;white-space:nowrap;z-index:2}
+  .hint{margin-top:14px;font-size:.95rem;color:#e6f0e3;line-height:1.55}
+  .hint b{color:var(--gold2)}
+  .status-banner{margin-top:12px;text-align:center;font-weight:900;font-size:1.05rem;min-height:1.5em}
+  .status-banner .gold{color:var(--accent)}
+  .actions{position:sticky;bottom:0;z-index:20;margin-top:12px;
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:12px 12px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    box-shadow:0 -6px 24px rgba(0,0,0,.14)}
+  .actions:empty{display:none}
+  .act-btn{flex:1 1 104px;max-width:240px;border:none;border-radius:14px;padding:13px 10px;
+    font-size:1.05rem;font-weight:900;background:var(--btn);color:var(--btn-ink)}
+  .act-btn small{display:block;font-size:.74rem;font-weight:700;opacity:.85;margin-top:2px}
+  .act-btn.fold{background:#5b6660;color:#fff}
+  .act-btn.raise{background:linear-gradient(160deg,#d9ae2e,#a97e0d);color:#231a00}
+  .act-btn.call{background:#1d4ed8;color:#fff}
+  .act-btn:active{transform:translateY(1px)}
+  .waiting-line{text-align:center;color:var(--muted);font-weight:700;line-height:1.6;padding:4px}
+  .raisebox{margin-top:12px;border-top:1px dashed var(--line);padding-top:11px}
+  .raisebox .rlabels{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);font-weight:700;flex-wrap:wrap;gap:6px}
+  .raisebox .ramt{font-size:1.25rem;font-weight:900;color:var(--accent)}
+  input[type=range]{width:100%;height:40px;accent-color:var(--gold);cursor:pointer}
+  .quickrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:2px}
+  .quickrow button{background:transparent;border:1.5px solid var(--line);color:var(--ink);border-radius:999px;
+    padding:7px 16px;font-weight:800;font-size:.9rem;min-height:38px}
+  .draw-actions p{margin:0 0 10px;text-align:center;font-weight:700;line-height:1.55}
+  .oneopen{text-align:center}
+  .oneopen .card{margin:8px auto}
+  .oneopen p{margin:4px 0 10px;font-weight:700;line-height:1.55}
+  .result{margin-top:14px;background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:16px}
+  .result h2{margin:0 0 4px;font-family:"Noto Serif TC",serif;font-size:1.35rem;text-align:center}
+  .result .scoop{text-align:center;font-weight:900;color:var(--accent);font-size:1.08rem;margin-bottom:8px;line-height:1.55}
+  .result .tablewrap{overflow-x:auto}
+  .result table{width:100%;border-collapse:collapse;font-size:.93rem;min-width:520px}
+  .result th,.result td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .result th{color:var(--muted);font-size:.82rem}
+  .result td.won{font-weight:900;color:var(--accent);white-space:nowrap}
+  .winbadge{display:inline-block;background:var(--gold);color:#231a00;font-size:.7rem;font-weight:900;
+    border-radius:6px;padding:1px 6px;margin-left:5px;vertical-align:middle;white-space:nowrap}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .cols .panel{margin-bottom:0}
+  .log{list-style:none;margin:0;padding:0;font-size:.92rem;line-height:1.5;max-height:340px;overflow-y:auto}
+  .log li{padding:5px 0;border-bottom:1px dotted var(--line)}
+  .log li:last-child{border-bottom:none}
+  details.panel summary{cursor:pointer;font-weight:900;font-size:1.02rem;padding:4px 0;min-height:38px;display:flex;align-items:center}
+  details.panel .rules-body{font-size:.95rem;line-height:1.75}
+  details.panel ol,details.panel ul{padding-left:1.3em;margin:.4em 0}
+  details.panel a{color:var(--accent);font-weight:700}
+  footer.note{text-align:center;color:var(--muted);font-size:.85rem;margin-top:16px;line-height:1.6}
+  .chat-list{list-style:none;margin:10px 0 0;padding:0;max-height:210px;overflow-y:auto;
+    font-size:.95rem;line-height:1.55}
+  .chat-list li{padding:4px 0;border-bottom:1px dotted var(--line);overflow-wrap:anywhere}
+  .chat-list li:last-child{border-bottom:none}
+  .chat-list .chat-name{font-weight:900;color:var(--accent)}
+  .chat-list li.mine .chat-name{color:var(--btn)}
+  .chat-list .chat-empty{color:var(--muted)}
+  .chat-form{display:flex;gap:8px;margin-top:10px}
+  .chat-form input{flex:1;min-width:0;background:var(--input);color:var(--ink);
+    border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;font-size:1rem;min-height:44px}
+  .chat-form input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+  .chat-form button{flex:none}
+  .voice-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;
+    border-top:1px dashed var(--line);padding-top:12px}
+  .voice-bar .voice-title{font-weight:900}
+  .voice-members{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .voice-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);
+    border-radius:999px;padding:4px 11px;font-weight:800;font-size:.88rem;background:var(--bg)}
+  .voice-chip .vdot{width:9px;height:9px;border-radius:50%;background:#9aa79c;flex:none}
+  .voice-chip.speaking{border-color:#22a355}
+  .voice-chip.speaking .vdot{background:#22a355;box-shadow:0 0 0 3px rgba(34,163,85,.3)}
+  .voice-chip .muted-tag{color:var(--danger);font-size:.78rem;font-weight:900}
+  .voice-status{flex:1 1 100%;color:var(--muted);font-size:.9rem;line-height:1.55}
+  .voice-status.err{color:var(--danger);font-weight:800}
+  details.manual-box{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+  details.manual-box summary{cursor:pointer;font-weight:900;font-size:1.02rem;min-height:38px;display:flex;align-items:center}
+  .manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+  .manual-grid h3{margin:0 0 6px;font-size:1rem}
+  .code-area{width:100%;background:var(--input);color:var(--ink);border:1.5px solid var(--line);
+    border-radius:12px;padding:10px 12px;font-size:.82rem;line-height:1.5;min-height:74px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;resize:vertical}
+  .code-area:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+  .manual-status{color:var(--muted);font-size:.92rem;line-height:1.6;margin-top:8px;min-height:1.4em}
+  .manual-status.err{color:var(--danger);font-weight:800}
+  .manual-status.ok{color:var(--btn);font-weight:800}
+  .steps{margin:6px 0;padding-left:1.35em;line-height:1.7;font-size:.94rem}
+  @media (max-width:640px){.manual-grid{grid-template-columns:1fr}}
+  [hidden]{display:none!important}
+  @media (max-width:640px){
+    .entry-grid{grid-template-columns:1fr}
+    .player-list{grid-template-columns:1fr}
+    .seats{gap:6px}
+    .seats-1{grid-template-columns:minmax(170px,270px)}
+    .seats-4{grid-template-columns:repeat(2,1fr)}
+    .seats-5,.seats-6{grid-template-columns:repeat(3,1fr)}
+    .seat .name{font-size:.88rem}
+    .seat .stack{font-size:.74rem}
+    .seat .status{font-size:.7rem;min-height:0}
+    .betbadge{font-size:.7rem;padding:1px 6px}
+    .drawbadge{font-size:.66rem;padding:1px 5px}
+    .minicards{flex-wrap:nowrap;gap:0}
+    .minicards .card.mini{margin-left:-7px}
+    .minicards .card.mini:first-child{margin-left:0}
+    .card.mini{width:21px;height:30px;border-radius:4px;border-width:2px}
+    .card.mini .r{font-size:.66rem}.card.mini .s{font-size:.58rem}
+    .seat{padding:7px 3px 8px}
+    header.top{gap:7px 8px;margin-bottom:9px}
+    header.top h1{font-size:1.45rem}
+    header.top h1 .sub{display:none}
+    .pill{font-size:.8rem;padding:4px 10px}
+    .ghost-btn{padding:6px 12px;font-size:.88rem}
+    .hint{font-size:.86rem;margin-top:10px}
+    .act-btn{padding:10px 8px}
+    input[type=range]{height:32px}
+    .cols{grid-template-columns:1fr}
+    .table{border-width:7px;border-radius:22px;padding:12px 9px 11px}
+    .center{padding:10px 4px 2px}
+    .board{gap:5px;min-height:60px;margin-top:8px}
+    .board .slot,.board .card{width:46px;height:60px}
+    .player-zone{margin-top:10px;padding:10px 8px}
+    .hand{gap:6px}
+    .room-code{font-size:1.35rem}
+    .result table{font-size:.86rem}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Drawmaha<span class="sub">多人版 · 同朋友上網一齊玩</span></h1>
+    <div class="spacer"></div>
+    <span class="pill"><span class="dot" id="connDot"></span><span id="connText">未連接</span></span>
+  </header>
+
+  <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結就會<b>自動入房</b>，唔使打房號、唔使 copy 邀請碼。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 7 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。<b>房主個瀏覽器要保持開住先玩到</b>，房主離開房間就會結束。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
+
+  <section class="panel" id="entryPanel" aria-label="開房或入房">
+    <h2>入名，開房或者入房</h2>
+    <p class="muted">每人只會見到自己嘅底牌，其他人係暗牌（One Open 明牌同攤牌例外）。名已經預填好（房主康師傅，入房嘅朋友依次健SIR、KNY、JASON大魚、0 SIR），隨時可以自己改。</p>
+    <div class="field" style="margin-top:10px">
+      <label for="nameInput">你嘅名</label>
+      <input id="nameInput" type="text" maxlength="12" value="康師傅" placeholder="例如：康師傅" autocomplete="off">
+    </div>
+    <div class="entry-grid">
+      <div>
+        <button class="big-btn" id="createBtn" type="button">開房做房主<small>產生房號，set 玩法同起始籌碼</small></button>
+      </div>
+      <div>
+        <div class="field">
+          <label for="roomCodeInput">房號（朋友俾你嗰個）</label>
+          <input id="roomCodeInput" type="text" maxlength="8" placeholder="例如 K7M2QX" autocomplete="off" autocapitalize="characters">
+        </div>
+        <button class="big-btn alt" id="joinBtn" type="button">加入房間<small>入同一枱一齊玩</small></button>
+      </div>
+    </div>
+    <div class="error" id="entryError" role="alert"></div>
+    <div class="btnrow left" id="entryActions" hidden>
+      <button class="confirm-btn" id="entryRetryBtn" type="button" hidden>重試</button>
+      <button class="confirm-btn" id="entryManualBtn" type="button" hidden>改用手動連接（邀請碼）</button>
+      <button class="ghost-btn" id="entryCancelBtn" type="button" hidden>取消連接</button>
+    </div>
+    <details class="manual-box" id="manualEntry">
+      <summary>手動連接（最後後備：邀請碼／回覆碼，唔使牽線伺服器）</summary>
+      <p class="muted" style="margin:8px 0 0">三步就連到：<b>①</b> 房主㩒「產生邀請碼」複製俾朋友（WhatsApp 貼上就得）；<b>②</b> 朋友喺呢度貼上邀請碼，會即刻產生<b>回覆碼</b>，複製俾返房主；<b>③</b> 房主貼上回覆碼即刻連接。邀請碼同回覆碼只俾你想一齊玩嘅朋友，唔好公開貼。</p>
+      <div class="manual-grid">
+        <div>
+          <h3>我是房主</h3>
+          <ol class="steps">
+            <li>㩒下面開手動房間，會即刻產生邀請碼</li>
+            <li>㩒「複製邀請碼」俾朋友</li>
+            <li>朋友俾返回覆碼，你貼上即刻連接</li>
+          </ol>
+          <button class="big-btn" id="manualHostBtn" type="button">開手動房間<small>即刻入大堂並產生邀請碼</small></button>
+        </div>
+        <div>
+          <h3>我是朋友（入房）</h3>
+          <div class="field">
+            <label for="manualInviteInput">貼上房主俾你嘅邀請碼（貼上即產生回覆碼）</label>
+            <textarea class="code-area" id="manualInviteInput" placeholder="DMH1G.…（成串貼上）" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+          </div>
+          <button class="big-btn alt" id="manualGuestBtn" type="button">產生回覆碼<small>貼上邀請碼會自動產生，㩒呢度亦得</small></button>
+          <div id="manualReplyBox" hidden>
+            <div class="field" style="margin-top:10px">
+              <label for="manualReplyOutput">你嘅回覆碼（俾返房主）</label>
+              <textarea class="code-area" id="manualReplyOutput" readonly autocomplete="off" spellcheck="false"></textarea>
+            </div>
+            <div class="btnrow left">
+              <button class="confirm-btn" id="copyReplyBtn" type="button">複製回覆碼</button>
+            </div>
+          </div>
+          <div class="manual-status" id="manualGuestStatus" role="status"></div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="disconnect-panel" id="disconnectPanel" hidden aria-label="斷線提示">
+    <h2 id="disconnectTitle">同房主斷線</h2>
+    <div id="disconnectText">可能係網絡問題，或者房主已經離開。</div>
+    <div class="btnrow left">
+      <button class="confirm-btn" id="reconnectBtn" type="button">重新連線</button>
+      <button class="ghost-btn" id="disconnectLeaveBtn" type="button">離開房間</button>
+    </div>
+  </section>
+
+  <section class="panel" id="roomPanel" hidden aria-label="房間大堂">
+    <div class="room-head">
+      <span style="font-weight:900">房號</span>
+      <span class="room-code" id="roomCodeText">------</span>
+      <button class="ghost-btn" id="copyInviteLinkBtn" type="button">複製邀請連結</button>
+      <button class="ghost-btn" id="copyCodeBtn" type="button">複製房號</button>
+      <div class="spacer"></div>
+      <button class="ghost-btn" id="leaveBtn" type="button">離開房間</button>
+    </div>
+    <p class="muted" id="inviteHint" style="margin:8px 0 0"></p>
+    <div class="pillrow" id="roomPills"></div>
+    <ul class="player-list" id="playerList"></ul>
+    <details class="settings-box" id="settingsBox">
+      <summary id="settingsSummary">玩法設定</summary>
+      <div id="settingsPanel"></div>
+    </details>
+    <div id="lobbyActions"></div>
+    <div class="topup-box" id="lobbyTopup"></div>
+    <div class="topup-box" id="botTopupBox" hidden></div>
+    <details class="manual-box" id="manualInviteBox" hidden>
+      <summary>手動邀請朋友（邀請碼／回覆碼，朋友自動入唔到房就用呢度）</summary>
+      <ol class="steps">
+        <li>㩒「產生邀請碼」，再㩒「複製邀請碼」俾朋友（每位朋友一個新邀請碼）</li>
+        <li>朋友喺呢頁「手動連接」貼上邀請碼，即刻有回覆碼俾返你</li>
+        <li>你喺下面貼上回覆碼，即刻連接，朋友就會入到房</li>
+      </ol>
+      <div class="btnrow left">
+        <button class="confirm-btn" id="genInviteBtn" type="button">產生邀請碼</button>
+        <button class="ghost-btn" id="copyInviteBtn" type="button" hidden>複製邀請碼</button>
+      </div>
+      <div class="field" id="inviteCodeField" hidden style="margin-top:10px">
+        <label for="inviteCodeOutput">邀請碼（俾朋友）</label>
+        <textarea class="code-area" id="inviteCodeOutput" readonly autocomplete="off" spellcheck="false"></textarea>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label for="replyCodeInput">貼上朋友俾你嘅回覆碼（貼上即連接）</label>
+        <textarea class="code-area" id="replyCodeInput" placeholder="DMR1G.…（成串貼上）" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      </div>
+      <div class="btnrow left">
+        <button class="confirm-btn" id="completeManualBtn" type="button">完成連接</button>
+      </div>
+      <div class="manual-status" id="manualHostStatus" role="status"></div>
+    </details>
+  </section>
+
+  <section class="panel" id="chatPanel" hidden aria-label="聊天室同語音">
+    <h3 style="margin-bottom:0">聊天室</h3>
+    <div class="voice-bar">
+      <span class="voice-title">語音</span>
+      <button class="confirm-btn" id="joinVoiceBtn" type="button">加入語音</button>
+      <button class="ghost-btn" id="muteVoiceBtn" type="button" hidden>靜音</button>
+      <button class="ghost-btn" id="leaveVoiceBtn" type="button" hidden>離開語音</button>
+      <span class="voice-members" id="voiceMembers"></span>
+      <span class="voice-status" id="voiceStatus">㩒「加入語音」先會請求咪高峰權限，唔會自動開咪。</span>
+    </div>
+    <ul class="chat-list" id="chatList" aria-live="polite"></ul>
+    <form class="chat-form" id="chatForm">
+      <input id="chatInput" type="text" maxlength="200" placeholder="打字同朋友傾…" autocomplete="off" aria-label="聊天訊息">
+      <button class="confirm-btn" type="submit">傳送</button>
+    </form>
+  </section>
+
+  <div id="gamePanel" hidden>
+    <div class="table" id="table"></div>
+    <div class="status-banner" id="banner" aria-live="polite"></div>
+    <div id="resultSlot"></div>
+    <div class="actions" id="actions"></div>
+  </div>
+
+  <div class="cols">
+    <section class="panel" aria-label="行動記錄">
+      <h3>行動記錄</h3>
+      <ul class="log" id="log"><li class="muted">開房或者入房之後，呢度會顯示每個人嘅行動。</li></ul>
+    </section>
+    <details class="panel">
+      <summary>玩法規則</summary>
+      <div class="rules-body">
+        <p>Drawmaha 又叫 Dramaha，北歐叫 <b>Sviten Special</b>，係五張 Omaha 同五張換牌（5-Card Draw）嘅合體，玩 Pot-Limit。</p>
+        <ol>
+          <li>最多 <b>5 位真人</b>（連房主），第 6 位想入房會被擋住；枱面總人數上限 <b>7 人</b>，唔夠真人房主可以用 bot 補位。每人派 <b>5 張底牌</b>，只見到自己嗰啲。</li>
+          <li><b>正常 Preflop</b>：盲注 10/20（2 人對決莊家做小盲），翻牌前下注一輪，開 Flop 再下注。<b>Ante 直接 Flop</b>：每人落 Ante 20，唔打翻牌前，直接開 Flop action。</li>
+          <li><b>換牌</b>：Flop 下注完逐個換牌，上限房主 set（換 0–5 張或者 0–3 張）。只換 <b>1 張</b>觸發「<b>One Open</b>」：先派一張明牌，全枱見到，你揀留低或者棄掉再抽暗牌。</li>
+          <li>換完開 Turn 下注；房主開咗「Turn 後再換牌」嘅話，Turn 下注完、River 前再換一次。之後開 River 最後下注一輪。</li>
+          <li><b>攤牌分池</b>：一半池俾最佳 Omaha 牌（正好 2 張底牌 + 3 張公共牌），一半俾最佳 Draw 牌（自己 5 張底牌）。同一個人贏晒兩半係 <b>Scoop</b>。</li>
+          <li><b>Pre-deal</b>：開咗就喺換牌前預先抽起 Turn/River，唔會係棄牌；唔開就到時先派，唔夠牌會洗棄牌堆，Turn/River 有機會係人哋唔要嗰啲。</li>
+          <li><b>籌碼</b>：房主 set 每人起始籌碼（500 倍數），真人同 bot 同額開始。任何時候都可以 top up 自己籌碼，每次以 500 做單位（500／1000／2000…），即時加到 stack，只影響之後下注，唔影響本局已下注額同 side pot；如果你已經 all-in，top up 嘅籌碼要下一局先用得。房主亦可以幫 bot top up，或者開自動補碼。</li>
+          <li><b>斷線</b>：玩家斷線會喺枱面顯示，輪到佢嗰陣等一陣先自動棄牌／唔換牌；用返同一個名入返同一房號可以重連返自己個位。手動連接嘅朋友斷線，要叫房主再俾一個新邀請碼，用返同一個名入返。房主離開，房間即刻結束，所以房主瀏覽器要保持開住。</li>
+          <li><b>連唔到房</b>：自動連接會同時試 PeerJS 主線同三條公共 MQTT 備用牽線，邊條通就用邊條，朋友撳邀請連結就自動入房。全部線路都俾網絡擋住先㩒「改用手動連接」——房主產生邀請碼俾你，你貼上即產生回覆碼俾返房主，房主貼上即連接，唔使牽線伺服器。邀請碼要喺幾分鐘內用，過期就叫房主產生新嘅。</li>
+        </ol>
+        <p>來源：<a href="https://www.pokertube.com/article/greatest-games-youve-never-heard-of-drawmaha" target="_blank" rel="noopener">PokerTube — Greatest Games You've Never Heard Of: Drawmaha</a></p>
+      </div>
+    </details>
+  </div>
+  <footer class="note">純娛樂籌碼，唔涉及真錢。連接係瀏覽器之間 P2P（WebRTC）：自動牽線經 PeerJS／公共 MQTT broker 只係交換連接資料（SDP／ICE）幫手介紹兩部機，遊戲、聊天同語音係 DTLS 加密傳送，直連唔通先經免費 TURN 中繼（內容仍然加密，房主部機負責派牌同計池）。全部自動線路唔通，可以用邀請碼手動連接。</footer>
+</div>
+
+<script>
+"use strict";
+/* ================= constants ================= */
+var SB=10, BB=20, ANTE=20, MAX_HUMANS=5, MAX_SEATS=7, TOPUP_UNIT=500, TOPUP_MAX=10000;
+var SUITS=["♠","♥","♦","♣"], RED=[false,true,true,false];
+var RANK_LABEL={11:"J",12:"Q",13:"K",14:"A"};
+var CAT_NAME=[
+  ["高牌","High Card"],["一對","One Pair"],["兩對","Two Pair"],["三條","Three of a Kind"],
+  ["順子","Straight"],["同花","Flush"],["葫蘆","Full House"],["四條","Four of a Kind"],
+  ["同花順","Straight Flush"]
+];
+var STAGE_NAME={
+  preflop:["翻牌前","Preflop"], flop:["翻牌","Flop"], draw:["Flop 後換牌","Draw"],
+  turn:["轉牌","Turn"], draw2:["Turn 後換牌","Turn Draw"], river:["河牌","River"],
+  showdown:["攤牌","Showdown"], over:["本局結束",""]
+};
+/* 預設玩家名：房主用第一個，入房真人同 bot 補位依次用未用過嘅名，全部可以自己改 */
+var DEFAULT_NAMES=["康師傅","健SIR","KNY","JASON大魚","0 SIR"];
+var FALLBACK_NAMES=["小志","阿May","阿強","美玲","肥仔","Karen"];
+var BOT_NAME_POOL=DEFAULT_NAMES.slice(1).concat(FALLBACK_NAMES);
+var BOT_DEFS=[
+  {name:"健SIR",loose:0.16,aggro:0.75},
+  {name:"KNY",loose:-0.10,aggro:0.35},
+  {name:"JASON大魚",loose:0.22,aggro:0.45},
+  {name:"0 SIR",loose:0.02,aggro:0.60},
+  {name:"小志",loose:-0.04,aggro:0.50},
+  {name:"阿May",loose:0.10,aggro:0.65}
+];
+var BOT_STYLES={
+  balanced:{label:"平衡",loose:0,aggro:0,bluff:1,size:1,draw:0},
+  loose:{label:"Loose 鬆",loose:0.16,aggro:0.05,bluff:1.25,size:0.95,draw:0.7},
+  tight:{label:"Tight 緊",loose:-0.16,aggro:0.05,bluff:0.45,size:1.05,draw:-1},
+  aggressive:{label:"Aggressive 兇",loose:0.07,aggro:0.38,bluff:1.9,size:1.4,draw:0.5},
+  passive:{label:"Passive 被動",loose:0.07,aggro:-0.38,bluff:0.3,size:0.7,draw:-0.5}
+};
+var BOT_STYLE_KEYS=["balanced","loose","tight","aggressive","passive"];
+function rl(r){return RANK_LABEL[r]||String(r);}
+function cardName(c){return rl(c.r)+SUITS[c.s];}
+function fmt(n){return Number(n||0).toLocaleString("en-US");}
+function esc(s){
+  return String(s==null?"":s).replace(/[&<>"']/g,function(ch){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
+  });
+}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function validTopUp(amount){
+  return Number.isInteger(amount)&&amount>=TOPUP_UNIT&&amount<=TOPUP_MAX&&amount%TOPUP_UNIT===0;
+}
+function sanitizeName(name){
+  var n=String(name||"").replace(/[\u0000-\u001f\u007f]/g,"").trim().slice(0,12);
+  return n||"玩家";
+}
+
+/* ================= hand evaluation ================= */
+function eval5(cards){
+  var ranks=cards.map(function(c){return c.r;}).sort(function(a,b){return b-a;});
+  var flush=cards.every(function(c){return c.s===cards[0].s;});
+  var uniq=[]; ranks.forEach(function(r){if(uniq.indexOf(r)<0)uniq.push(r);});
+  var straightTop=0;
+  if(uniq.length===5){
+    if(uniq[0]-uniq[4]===4) straightTop=uniq[0];
+    else if(uniq.join(",")==="14,5,4,3,2") straightTop=5;
+  }
+  var counts={}; ranks.forEach(function(r){counts[r]=(counts[r]||0)+1;});
+  var groups=Object.keys(counts).map(function(r){return{rank:+r,count:counts[r]};})
+    .sort(function(a,b){return b.count-a.count||b.rank-a.rank;});
+  var cat,tie;
+  if(straightTop&&flush){cat=8;tie=[straightTop];}
+  else if(groups[0].count===4){cat=7;tie=[groups[0].rank,groups[1].rank];}
+  else if(groups[0].count===3&&groups[1].count===2){cat=6;tie=[groups[0].rank,groups[1].rank];}
+  else if(flush){cat=5;tie=ranks.slice();}
+  else if(straightTop){cat=4;tie=[straightTop];}
+  else if(groups[0].count===3){cat=3;tie=groups.map(function(g){return g.rank;});}
+  else if(groups[0].count===2&&groups[1].count===2){cat=2;tie=groups.map(function(g){return g.rank;});}
+  else if(groups[0].count===2){cat=1;tie=groups.map(function(g){return g.rank;});}
+  else{cat=0;tie=ranks.slice();}
+  return{cat:cat,tie:tie};
+}
+function cmpEval(a,b){
+  if(a.cat!==b.cat)return a.cat-b.cat;
+  for(var i=0;i<Math.max(a.tie.length,b.tie.length);i++){
+    var d=(a.tie[i]||0)-(b.tie[i]||0); if(d)return d;
+  }
+  return 0;
+}
+function evalName(ev){
+  var base=CAT_NAME[ev.cat][0]+" "+CAT_NAME[ev.cat][1], detail="";
+  if(ev.cat===8||ev.cat===4) detail=rl(ev.tie[0])+" 高";
+  else if(ev.cat===7) detail="四條 "+rl(ev.tie[0]);
+  else if(ev.cat===6) detail=rl(ev.tie[0])+" 帶 "+rl(ev.tie[1]);
+  else if(ev.cat===3) detail="三條 "+rl(ev.tie[0]);
+  else if(ev.cat===2) detail=rl(ev.tie[0])+" 對 "+rl(ev.tie[1]);
+  else if(ev.cat===1) detail="對 "+rl(ev.tie[0]);
+  else detail=rl(ev.tie[0])+" 高";
+  return base+"（"+detail+"）";
+}
+function combos(arr,k){
+  var out=[];
+  (function rec(start,pick){
+    if(pick.length===k){out.push(pick.slice());return;}
+    for(var i=start;i<arr.length;i++){pick.push(arr[i]);rec(i+1,pick);pick.pop();}
+  })(0,[]);
+  return out;
+}
+function bestOmaha(hole,board){
+  if(!board||board.length<3||!hole||hole.length<2)return null;
+  var best=null,bestCards=null;
+  combos(hole,2).forEach(function(h){
+    combos(board,3).forEach(function(b){
+      var ev=eval5(h.concat(b));
+      if(!best||cmpEval(ev,best)>0){best=ev;bestCards=h.concat(b);}
+    });
+  });
+  best.cards=bestCards;
+  return best;
+}
+function settingsSummary(o){
+  if(!o)return "";
+  var total=o.effectiveTotal||o.totalPlayers;
+  return total+" 人 · "+(o.anteMode?"Ante 直接 Flop":"正常 Preflop")
+    +" · 換 0–"+o.maxDraw+" 張 · "+(o.preDeal?"Pre-deal":"唔 Pre-deal")
+    +" · "+(o.turnDraw?"Turn 後再換牌":"Turn 後唔換")
+    +" · 起始籌碼 "+fmt(o.startingStack);
+}
+
+/* ================= authoritative host core =================
+   房主瀏覽器運行呢個 core：派牌、計池、bot、驗證每個玩家嘅行動，
+   再將「每個人只見到自己底牌」嘅個人化狀態同步俾所有人。 */
+function HostCore(opts){
+  opts=opts||{};
+  this.roomCode=opts.roomCode||"------";
+  this.scheduler=opts.scheduler||function(fn,ms){return setTimeout(fn,ms);};
+  this.clearScheduler=opts.clearScheduler||function(id){clearTimeout(id);};
+  this.botDelay=opts.botDelay==null?750:opts.botDelay;
+  this.disconnectGraceMs=opts.disconnectGraceMs==null?20000:opts.disconnectGraceMs;
+  this.settings={maxDraw:5,preDeal:false,turnDraw:false,anteMode:false,totalPlayers:5,
+    startingStack:1000,autoTopUpBots:true,
+    botStyles:["balanced","balanced","balanced","balanced","balanced","balanced"]};
+  this.humans=[{seatId:"host",name:sanitizeName(opts.hostName),stack:this.settings.startingStack,
+    connected:true,isHost:true,left:false,send:opts.onHostView||null}];
+  this.bots=BOT_DEFS.map(function(b,i){
+    return{seatId:"bot"+(i+1),slot:i,name:b.name,loose:b.loose,aggro:b.aggro,stack:1000};
+  });
+  this.phase="lobby";           /* lobby | game */
+  this.game=null;
+  this.locked=null;             /* 本局鎖定設定 */
+  this.handNo=0;
+  this.dealerSeatId=null;
+  this.log=[];
+  this.chat=[];                 /* 文字聊天（只限真人） */
+  this.chatSeq=0;
+  this.voice={};                /* 語音房成員 seatId -> {muted} */
+  this.seq=0;
+  this.timers={};
+  this.addLog("房間開好，房號 "+this.roomCode+"，等朋友入嚟。真人上限 "+MAX_HUMANS+" 位，枱面最多 "+MAX_SEATS+" 人。");
+}
+HostCore.prototype.addLog=function(msg){
+  this.log.unshift(msg);
+  if(this.log.length>60)this.log.pop();
+};
+HostCore.prototype.humanBySeat=function(seatId){
+  for(var i=0;i<this.humans.length;i++)if(this.humans[i].seatId===seatId)return this.humans[i];
+  return null;
+};
+HostCore.prototype.botBySeat=function(seatId){
+  for(var i=0;i<this.bots.length;i++)if(this.bots[i].seatId===seatId)return this.bots[i];
+  return null;
+};
+HostCore.prototype.humanCount=function(){
+  return this.humans.filter(function(h){return !h.left;}).length;
+};
+HostCore.prototype.connectedHumans=function(){
+  return this.humans.filter(function(h){return !h.left&&h.connected;});
+};
+HostCore.prototype.effectiveTotal=function(humanN){
+  var n=humanN==null?this.connectedHumans().length:humanN;
+  return Math.max(2,Math.min(MAX_SEATS,Math.max(this.settings.totalPlayers,n)));
+};
+HostCore.prototype.botCountFor=function(humanN){
+  var n=humanN==null?this.connectedHumans().length:humanN;
+  return Math.max(0,this.effectiveTotal(n)-n);
+};
+HostCore.prototype.playerBySeat=function(seatId){
+  if(!this.game)return null;
+  for(var i=0;i<this.game.players.length;i++)
+    if(this.game.players[i].seatId===seatId)return this.game.players[i];
+  return null;
+};
+HostCore.prototype.isInHand=function(seatId){return !!this.playerBySeat(seatId);};
+HostCore.prototype.handInProgress=function(){
+  return this.phase==="game"&&this.game&&
+    this.game.stage!=="over"&&this.game.stage!=="showdown"&&this.game.stage!=="idle";
+};
+/* 下一個未俾真人用嘅預設名（俾入房朋友預填，佢可以自己改） */
+HostCore.prototype.nextDefaultName=function(){
+  var used={};
+  this.humans.forEach(function(h){if(!h.left)used[h.name]=true;});
+  var pool=DEFAULT_NAMES.concat(FALLBACK_NAMES),i;
+  for(i=0;i<pool.length;i++)if(!used[pool[i]])return pool[i];
+  var n=this.humanCount()+1;
+  while(used["玩家"+n])n++;
+  return "玩家"+n;
+};
+/* Bot 補位依次用健SIR、KNY、JASON大魚、0 SIR……跳過真人已經用咗嘅名，唔夠先用後備名。
+   本局進行中唔改名，避免同枱面顯示唔一致；下一局開始前會再排過。 */
+HostCore.prototype.refreshBotNames=function(){
+  if(this.handInProgress())return;
+  var used={};
+  this.humans.forEach(function(h){if(!h.left)used[h.name]=true;});
+  var pool=BOT_NAME_POOL.filter(function(n){return !used[n];});
+  this.bots.forEach(function(b,i){
+    var name=pool[i];
+    if(!name){
+      var k=i+1;
+      while(used["Bot"+k]||pool.indexOf("Bot"+k)>=0)k++;
+      name="Bot"+k;
+    }
+    used[name]=true;
+    b.name=name;
+  });
+};
+
+/* ---------- join / leave / reconnect ---------- */
+HostCore.prototype.addHuman=function(seatId,name,send){
+  name=sanitizeName(name);
+  /* 重連：同名而且斷咗線嘅座位，俾返佢原本個位、籌碼同手牌 */
+  var i,h;
+  for(i=0;i<this.humans.length;i++){
+    h=this.humans[i];
+    if(!h.isHost&&!h.left&&!h.connected&&h.name===name){
+      h.connected=true; h.send=send;
+      this.addLog(h.name+" 重新連線返入房。");
+      this.broadcast();
+      return{ok:true,seatId:h.seatId,reconnected:true};
+    }
+  }
+  if(this.humanCount()>=MAX_HUMANS){
+    return{ok:false,reason:"房間已滿（最多5位真人玩家）"};
+  }
+  /* 同名真人已經喺度：自動加數字分開 */
+  var base=name,suffix=2;
+  while(this.humans.some(function(x){return !x.left&&x.name===name;})){
+    name=base+suffix; suffix++;
+  }
+  h={seatId:seatId,name:name,stack:this.settings.startingStack,connected:true,
+     isHost:false,left:false,send:send};
+  this.humans.push(h);
+  this.addLog(name+" 入咗房（真人 "+this.humanCount()+"/"+MAX_HUMANS+"）"
+    +(this.handInProgress()?"，等下一局加入。":"。"));
+  this.broadcast();
+  return{ok:true,seatId:seatId,reconnected:false};
+};
+HostCore.prototype.disconnectHuman=function(seatId,explicitLeave){
+  var h=this.humanBySeat(seatId);
+  if(!h||h.isHost)return;
+  var wasConnected=h.connected;
+  h.connected=false; h.send=null;
+  delete this.voice[seatId];
+  if(explicitLeave)h.left=true;
+  if(this.phase==="lobby"){
+    this.humans=this.humans.filter(function(x){return x!==h;});
+    if(wasConnected)this.addLog(h.name+(explicitLeave?" 離開咗房間。":" 斷線，離開咗大堂。"));
+    this.broadcast();
+    return;
+  }
+  if(wasConnected)this.addLog(h.name+(explicitLeave?" 離開咗房間。":" 斷線咗，枱面會顯示，等佢重連。"));
+  var pl=this.playerBySeat(seatId);
+  if(pl&&this.handInProgress()){
+    if(explicitLeave){
+      this.autoActForAbsent(pl,true);
+    }else if(this.isAbsentTurn(pl)){
+      this.scheduleAbsent(pl);
+    }
+  }
+  this.broadcast();
+};
+HostCore.prototype.kickHuman=function(bySeatId,seatId){
+  if(bySeatId!=="host")return false;
+  var h=this.humanBySeat(seatId);
+  if(!h||h.isHost||h.connected)return false;
+  h.left=true;
+  var pl=this.playerBySeat(seatId);
+  if(pl&&this.handInProgress())this.autoActForAbsent(pl,true);
+  if(this.phase==="lobby")this.humans=this.humans.filter(function(x){return x!==h;});
+  this.addLog("房主移除咗斷線玩家 "+h.name+" 嘅座位。");
+  this.broadcast();
+  return true;
+};
+HostCore.prototype.isAbsent=function(pl){
+  if(pl.kind!=="human")return false;
+  var h=this.humanBySeat(pl.seatId);
+  return !h||h.left||!h.connected;
+};
+HostCore.prototype.isAbsentTurn=function(pl){
+  var G=this.game;
+  if(!G||!this.isAbsent(pl))return false;
+  if(G.oneOpen&&G.oneOpen.seatId===pl.seatId)return true;
+  if((G.stage==="draw"||G.stage==="draw2")&&G.drawQueue.length&&
+     G.players[G.drawQueue[0]]===pl)return true;
+  return G.turn>=0&&G.players[G.turn]===pl&&!pl.folded&&!pl.allIn;
+};
+HostCore.prototype.scheduleAbsent=function(pl){
+  var self=this,seatId=pl.seatId;
+  this.clearTimer("absent:"+seatId);
+  this.timers["absent:"+seatId]=this.scheduler(function(){
+    var p=self.playerBySeat(seatId);
+    if(p&&self.handInProgress()&&self.isAbsentTurn(p))self.autoActForAbsent(p,false);
+  },this.disconnectGraceMs);
+};
+HostCore.prototype.autoActForAbsent=function(pl,immediate){
+  var G=this.game;
+  if(!G||!this.handInProgress())return;
+  if(G.oneOpen&&G.oneOpen.seatId===pl.seatId){
+    this.addLog(pl.name+" 唔喺度，One Open 明牌自動棄掉抽暗牌。");
+    this.openDecision(pl,false);
+    return;
+  }
+  if((G.stage==="draw"||G.stage==="draw2")&&G.drawQueue.length&&G.players[G.drawQueue[0]]===pl){
+    this.addLog(pl.name+" 唔喺度，自動唔換牌。");
+    this.finishDraw(pl,0);
+    return;
+  }
+  if(G.turn>=0&&G.players[G.turn]===pl&&!pl.folded&&!pl.allIn){
+    if(G.currentBet-pl.bet>0){
+      this.addLog(pl.name+" 唔喺度，自動棄牌。");
+      this.applyAction(pl,"fold");
+    }else{
+      this.addLog(pl.name+" 唔喺度，自動過牌。");
+      this.applyAction(pl,"check");
+    }
+  }
+};
+
+/* ---------- settings / top up ---------- */
+HostCore.prototype.updateSettings=function(bySeatId,partial){
+  if(bySeatId!=="host"||!partial)return false;
+  var s=this.settings,oldStart=s.startingStack;
+  if(partial.maxDraw===5||partial.maxDraw===3)s.maxDraw=partial.maxDraw;
+  if(typeof partial.preDeal==="boolean")s.preDeal=partial.preDeal;
+  if(typeof partial.turnDraw==="boolean")s.turnDraw=partial.turnDraw;
+  if(typeof partial.anteMode==="boolean")s.anteMode=partial.anteMode;
+  if(typeof partial.autoTopUpBots==="boolean")s.autoTopUpBots=partial.autoTopUpBots;
+  if(Number.isInteger(partial.totalPlayers))
+    s.totalPlayers=Math.max(2,Math.min(MAX_SEATS,partial.totalPlayers));
+  if(Number.isInteger(partial.startingStack)&&partial.startingStack%TOPUP_UNIT===0)
+    s.startingStack=Math.max(TOPUP_UNIT,Math.min(20000,partial.startingStack));
+  if(Array.isArray(partial.botStyles)){
+    for(var i=0;i<6;i++)
+      if(BOT_STYLES[partial.botStyles[i]])s.botStyles[i]=partial.botStyles[i];
+  }
+  if(s.startingStack!==oldStart&&this.phase==="lobby"&&this.handNo===0){
+    var v=s.startingStack;
+    this.humans.forEach(function(h){h.stack=v;});
+    this.bots.forEach(function(b){b.stack=v;});
+    this.addLog("房主 set 每人起始籌碼 "+fmt(v)+"，所有真人同 bot 同額開始。");
+  }
+  this.broadcast();
+  return true;
+};
+HostCore.prototype.topUp=function(bySeatId,amount,targetSeatId){
+  if(!validTopUp(amount))return false;
+  var target=targetSeatId||bySeatId;
+  var entry=null,pl=null;
+  if(target.indexOf("bot")===0){
+    if(bySeatId!=="host")return false;      /* 只有房主可以幫 bot 補碼 */
+    entry=this.botBySeat(target);
+  }else{
+    if(target!==bySeatId)return false;      /* 真人只可以 top up 自己 */
+    entry=this.humanBySeat(target);
+    if(!entry||entry.left)return false;
+  }
+  if(!entry)return false;
+  entry.stack+=amount;
+  pl=this.playerBySeat(target);
+  if(pl)pl.stack+=amount;                   /* 即時加 stack；bet/totalBet/pot 不變，side pot 不受影響 */
+  this.addLog(entry.name+" top up +"+fmt(amount)+"，而家籌碼 "+fmt(entry.stack)
+    +(pl&&pl.allIn&&this.handInProgress()?"（本局已 all-in，呢啲籌碼下一局先用得）":"")+"。");
+  this.broadcast();
+  return true;
+};
+HostCore.prototype.topUpAllBots=function(bySeatId,amount){
+  if(bySeatId!=="host"||!validTopUp(amount))return false;
+  var seats;
+  if(this.phase==="game"&&this.game){
+    seats=this.game.players.filter(function(p){return p.kind==="bot";})
+      .map(function(p){return p.seatId;});
+  }else{
+    seats=this.bots.slice(0,this.botCountFor()).map(function(b){return b.seatId;});
+  }
+  if(!seats.length)return false;
+  var self=this;
+  seats.forEach(function(seatId){
+    var b=self.botBySeat(seatId); b.stack+=amount;
+    var pl=self.playerBySeat(seatId); if(pl)pl.stack+=amount;
+  });
+  this.addLog("房主幫全部 bot（"+seats.length+" 個）各 top up +"+fmt(amount)+"。");
+  this.broadcast();
+  return true;
+};
+HostCore.prototype.resetStacks=function(bySeatId){
+  if(bySeatId!=="host"||this.handInProgress())return false;
+  var v=this.settings.startingStack,self=this;
+  this.humans.forEach(function(h){h.stack=v;});
+  this.bots.forEach(function(b){b.stack=v;});
+  if(this.game)this.game.players.forEach(function(pl){pl.stack=v;});
+  this.addLog("房主重置全枱籌碼，每人 "+fmt(v)+"。");
+  this.broadcast();
+  return true;
+};
+HostCore.prototype.backToLobby=function(bySeatId){
+  if(bySeatId!=="host"||this.handInProgress())return false;
+  this.phase="lobby"; this.game=null; this.locked=null;
+  this.humans=this.humans.filter(function(h){return h.isHost||(!h.left&&h.connected);});
+  this.addLog("返到大堂，房主可以改設定再開局。");
+  this.broadcast();
+  return true;
+};
+
+/* ---------- timers ---------- */
+HostCore.prototype.clearTimer=function(key){
+  if(this.timers[key]!=null){this.clearScheduler(this.timers[key]);this.timers[key]=null;}
+};
+HostCore.prototype.scheduleMain=function(fn,ms){
+  var self=this,handSeq=this.game?this.game.handSeq:0;
+  this.clearTimer("main");
+  var anyHumanActive=this.game&&this.game.players.some(function(pl){
+    return pl.kind==="human"&&!pl.folded&&!self.isAbsent(pl);
+  });
+  var delay=(this.botDelay===0)?0:(anyHumanActive?ms:Math.min(ms,160));
+  this.timers.main=this.scheduler(function(){
+    if(self.game&&self.game.handSeq===handSeq)fn();
+  },delay);
+};
+
+/* ---------- hand flow ---------- */
+HostCore.prototype.shuffledDeck=function(){
+  var d=[];
+  for(var s=0;s<4;s++)for(var r=2;r<=14;r++)d.push({r:r,s:s,open:false});
+  for(var i=d.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=d[i];d[i]=d[j];d[j]=t;}
+  return d;
+};
+HostCore.prototype.drawCard=function(){
+  var G=this.game;
+  if(G.deck.length===0){
+    G.deck=G.discards; G.discards=[];
+    for(var i=G.deck.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=G.deck[i];G.deck[i]=G.deck[j];G.deck[j]=t;}
+    G.deck.forEach(function(c){c.open=false;});
+    this.addLog("牌堆用完，洗返棄牌堆繼續派。");
+  }
+  return G.deck.pop();
+};
+HostCore.prototype.startHand=function(bySeatId){
+  if(bySeatId!=="host"||this.handInProgress())return false;
+  var self=this;
+  var included=this.connectedHumans();
+  if(!included.length)return false;
+  var total=this.effectiveTotal(included.length);
+  var botN=Math.max(0,total-included.length);
+  this.locked=clone(this.settings);
+  this.locked.effectiveTotal=total;
+  this.locked.botCount=botN;
+  this.refreshBotNames();
+  /* 開局自動補碼 */
+  included.forEach(function(h){
+    if(h.stack<=0){
+      h.stack=self.settings.startingStack;
+      self.addLog(h.name+" 籌碼用完，自動補返 "+fmt(h.stack)+"。");
+    }
+  });
+  this.bots.slice(0,botN).forEach(function(b){
+    if(b.stack<=0||(self.settings.autoTopUpBots&&b.stack<self.settings.startingStack)){
+      b.stack=self.settings.startingStack;
+      self.addLog("Bot "+b.name+" 自動補碼到 "+fmt(b.stack)+"。");
+    }
+  });
+  var players=[];
+  included.forEach(function(h){
+    players.push({seatId:h.seatId,name:h.name,kind:"human",slot:-1,styleKey:null,
+      loose:0,aggro:0,stack:h.stack});
+  });
+  this.bots.slice(0,botN).forEach(function(b){
+    players.push({seatId:b.seatId,name:b.name,kind:"bot",slot:b.slot,
+      styleKey:self.settings.botStyles[b.slot],loose:b.loose,aggro:b.aggro,stack:b.stack});
+  });
+  players.forEach(function(pl,i){
+    pl.id=i; pl.hand=[]; pl.folded=false; pl.allIn=false; pl.bet=0; pl.totalBet=0;
+    pl.acted=false; pl.drawCount=null; pl.drawCount2=null; pl.lastAction="";
+    pl.won=0; pl.wonOmaha=0; pl.wonDraw=0; pl.omahaEv=null; pl.drawEv=null;
+  });
+  this.handNo++;
+  var dealerIdx=0;
+  if(this.dealerSeatId){
+    var prev=-1;
+    players.forEach(function(pl,i){if(pl.seatId===self.dealerSeatId)prev=i;});
+    dealerIdx=prev>=0?(prev+1)%players.length:0;
+  }else{
+    dealerIdx=Math.floor(Math.random()*players.length);
+  }
+  this.dealerSeatId=players[dealerIdx].seatId;
+  this.phase="game";
+  this.game={handSeq:this.handNo,stage:"idle",players:players,numPlayers:players.length,
+    dealer:dealerIdx,sbIdx:-1,bbIdx:-1,board:[],pot:0,currentBet:0,minRaise:BB,turn:-1,
+    deck:this.shuffledDeck(),discards:[],reserved:[],drawQueue:[],oneOpen:null,result:null};
+  var G=this.game;
+  for(var k=0;k<5;k++)players.forEach(function(pl){pl.hand.push(self.drawCard());});
+  this.addLog("— 第 "+this.handNo+" 局開始，莊家係 "+players[dealerIdx].name+"，本局模式："
+    +settingsSummary(this.locked)+"（真人 "+included.length+"/"+MAX_HUMANS+"，bot "+botN+" 個）—");
+  if(this.locked.anteMode){
+    var parts=players.map(function(pl){
+      var pay=Math.min(ANTE,pl.stack);
+      pl.stack-=pay; pl.totalBet+=pay; G.pot+=pay;
+      if(pl.stack===0)pl.allIn=true;
+      pl.lastAction="Ante "+pay+(pl.allIn?" All-in":"");
+      return pl.name+" 落 Ante "+pay+(pl.allIn?"（All-in）":"");
+    });
+    this.addLog("Ante 開局："+parts.join("、")+"，池共 "+fmt(G.pot)+"，唔打 Preflop，直接睇 Flop。");
+    G.stage="flop";
+    this.dealFlop();
+    G.turn=this.firstToAct();
+    this.broadcast();
+    if(G.turn<0||this.bettingComplete()){
+      var self2=this;
+      this.scheduleMain(function(){self2.advanceStage();},1100);
+    }else this.proceed();
+    return true;
+  }
+  G.stage="preflop";
+  var sb,bb;
+  if(G.numPlayers===2){sb=G.dealer;bb=(G.dealer+1)%2;}
+  else{sb=(G.dealer+1)%G.numPlayers;bb=(G.dealer+2)%G.numPlayers;}
+  G.sbIdx=sb; G.bbIdx=bb;
+  this.postBlind(players[sb],SB,"小盲");
+  this.postBlind(players[bb],BB,"大盲");
+  G.currentBet=Math.max(players[sb].bet,players[bb].bet);
+  G.turn=G.numPlayers===2?G.dealer:(G.dealer+3)%G.numPlayers;
+  this.broadcast();
+  this.proceed();
+  return true;
+};
+HostCore.prototype.dealFlop=function(){
+  var G=this.game;
+  G.board=[this.drawCard(),this.drawCard(),this.drawCard()];
+  this.addLog("Flop 開出："+G.board.map(cardName).join(" "));
+  if(this.locked.preDeal){
+    G.reserved=[this.drawCard(),this.drawCard()];
+    this.addLog("Pre-deal：Turn 同 River 已經預先抽起放埋一邊（暗牌），換牌棄嘅牌唔會變成佢哋。");
+  }
+};
+HostCore.prototype.postBlind=function(pl,amt,label){
+  var G=this.game,pay=Math.min(amt,pl.stack);
+  pl.stack-=pay; pl.bet+=pay; pl.totalBet+=pay; G.pot+=pay;
+  if(pl.stack===0)pl.allIn=true;
+  pl.lastAction=label+" "+pay;
+};
+HostCore.prototype.putChips=function(pl,toAmount){
+  var G=this.game,add=Math.min(toAmount-pl.bet,pl.stack);
+  pl.stack-=add; pl.bet+=add; pl.totalBet+=add; G.pot+=add;
+  if(pl.stack===0)pl.allIn=true;
+  return add;
+};
+HostCore.prototype.activePlayers=function(){
+  return this.game.players.filter(function(x){return !x.folded;});
+};
+HostCore.prototype.nextIdx=function(from){
+  var G=this.game;
+  for(var i=1;i<=G.numPlayers;i++){
+    var idx=(from+i)%G.numPlayers,pl=G.players[idx];
+    if(!pl.folded&&!pl.allIn)return idx;
+  }
+  return -1;
+};
+HostCore.prototype.firstToAct=function(){
+  var G=this.game;
+  for(var i=1;i<=G.numPlayers;i++){
+    var idx=(G.dealer+i)%G.numPlayers,pl=G.players[idx];
+    if(!pl.folded&&!pl.allIn)return idx;
+  }
+  return -1;
+};
+HostCore.prototype.bettingComplete=function(){
+  var G=this.game,act=this.activePlayers();
+  if(act.length<=1)return true;
+  var actionable=act.filter(function(x){return !x.allIn;});
+  if(actionable.length===0)return true;
+  return actionable.every(function(x){return x.acted&&x.bet===G.currentBet;});
+};
+HostCore.prototype.proceed=function(){
+  var G=this.game,self=this;
+  var act=this.activePlayers();
+  if(act.length===1){this.awardFoldWin(act[0]);return;}
+  if(this.bettingComplete()){this.advanceStage();return;}
+  if(G.turn<0||G.players[G.turn].folded||G.players[G.turn].allIn)
+    G.turn=this.nextIdx(G.turn<0?G.dealer:G.turn);
+  if(G.turn<0){this.advanceStage();return;}
+  var pl=G.players[G.turn];
+  this.broadcast();
+  if(pl.kind==="bot"){
+    this.scheduleMain(function(){self.botAct(pl);},this.botDelay+Math.random()*500);
+  }else if(this.isAbsent(pl)){
+    this.scheduleAbsent(pl);
+  }
+};
+HostCore.prototype.applyAction=function(pl,type,toAmount){
+  var G=this.game;
+  pl.acted=true;
+  if(type==="fold"){
+    pl.folded=true; pl.lastAction="棄牌 Fold";
+    this.addLog(pl.name+" 棄牌。");
+  }else if(type==="check"){
+    pl.lastAction="過牌 Check";
+    this.addLog(pl.name+" 過牌。");
+  }else if(type==="call"){
+    this.putChips(pl,G.currentBet);
+    pl.lastAction=(pl.allIn?"All-in 跟注 ":"跟注 Call ")+fmt(pl.bet);
+    this.addLog(pl.name+" 跟注到 "+fmt(pl.bet)+(pl.allIn?"（All-in）":"")+"。");
+  }else if(type==="raise"){
+    var prevBet=G.currentBet;
+    this.putChips(pl,toAmount);
+    if(pl.bet>prevBet){
+      var raiseSize=pl.bet-prevBet;
+      if(raiseSize>=G.minRaise)G.minRaise=raiseSize;
+      G.currentBet=pl.bet;
+      G.players.forEach(function(x){if(x!==pl&&!x.folded&&!x.allIn)x.acted=false;});
+      pl.lastAction=(pl.allIn?"All-in ":(prevBet===0?"落注 Bet ":"加注 Raise "))+fmt(pl.bet);
+      this.addLog(pl.name+" "+(prevBet===0?"落注 ":"加注到 ")+fmt(pl.bet)+(pl.allIn?"（All-in）":"")+"。");
+    }else{
+      pl.lastAction="All-in "+fmt(pl.bet);
+      this.addLog(pl.name+" All-in "+fmt(pl.bet)+"。");
+    }
+  }
+  G.turn=this.nextIdx(pl.id);
+  this.broadcast();
+  this.proceed();
+};
+HostCore.prototype.advanceStage=function(){
+  var G=this.game,self=this;
+  G.players.forEach(function(pl){pl.bet=0;pl.acted=false;pl.lastAction="";});
+  G.currentBet=0; G.minRaise=BB;
+  if(G.stage==="preflop"){
+    G.stage="flop"; this.dealFlop();
+  }else if(G.stage==="flop"){
+    this.startDrawPhase("draw"); return;
+  }else if(G.stage==="draw"){
+    G.stage="turn";
+    G.board.push(this.locked.preDeal&&G.reserved.length?G.reserved.shift():this.drawCard());
+    this.addLog("Turn 開出："+cardName(G.board[3])
+      +(this.locked.preDeal?"（Pre-deal 預先抽起嗰張）":"")
+      +"（公共牌 "+G.board.map(cardName).join(" ")+"）");
+  }else if(G.stage==="turn"&&this.locked.turnDraw){
+    this.startDrawPhase("draw2"); return;
+  }else if(G.stage==="turn"||G.stage==="draw2"){
+    G.stage="river";
+    G.board.push(this.locked.preDeal&&G.reserved.length?G.reserved.shift():this.drawCard());
+    this.addLog("River 開出："+cardName(G.board[4])
+      +(this.locked.preDeal?"（Pre-deal 預先抽起嗰張）":"")
+      +"（公共牌 "+G.board.map(cardName).join(" ")+"）");
+  }else if(G.stage==="river"){
+    this.showdown(); return;
+  }
+  G.turn=this.firstToAct();
+  this.broadcast();
+  if(G.turn<0||this.bettingComplete()){
+    this.scheduleMain(function(){self.advanceStage();},1100);
+  }else this.proceed();
+};
+
+/* ---------- draw phase ---------- */
+HostCore.prototype.startDrawPhase=function(stage){
+  var G=this.game,self=this;
+  G.stage=stage;
+  G.drawQueue=[];
+  for(var i=1;i<=G.numPlayers;i++){
+    var idx=(G.dealer+i)%G.numPlayers;
+    if(!G.players[idx].folded)G.drawQueue.push(idx);
+  }
+  if(stage==="draw2")this.addLog("Turn 下注完成，River 之前再換一次牌（每人最多換 "
+    +this.locked.maxDraw+" 張）。"
+    +(this.locked.preDeal?"River 已經 Pre-deal 預先抽起，今次換牌洗棄牌都影響唔到佢。":""));
+  this.broadcast();
+  this.scheduleMain(function(){self.processDraw();},550);
+};
+HostCore.prototype.processDraw=function(){
+  var G=this.game,self=this;
+  if(!G||(G.stage!=="draw"&&G.stage!=="draw2"))return;
+  if(G.drawQueue.length===0){
+    this.addLog(G.stage==="draw2"?"Turn 後換牌完成，開 River。":"Flop 後換牌完成，開 Turn。");
+    this.broadcast();
+    this.scheduleMain(function(){self.advanceStage();},450);
+    return;
+  }
+  var idx=G.drawQueue[0],pl=G.players[idx];
+  G.turn=idx;
+  this.broadcast();
+  if(pl.kind==="bot"){
+    this.scheduleMain(function(){self.botDraw(pl);},this.botDelay+Math.random()*450);
+  }else if(this.isAbsent(pl)){
+    this.scheduleAbsent(pl);
+  }
+};
+HostCore.prototype.finishDraw=function(pl,count,note){
+  var G=this.game,self=this;
+  if(G.stage==="draw2")pl.drawCount2=count; else pl.drawCount=count;
+  pl.lastAction="";
+  this.addLog((G.stage==="draw2"?"Turn 後換牌：":"Flop 後換牌：")+pl.name+" "
+    +(count===0?"唔換牌（Stand Pat）":"換咗 "+count+" 張牌")+(note?"，"+note:"")+"。");
+  G.drawQueue.shift();
+  this.broadcast();
+  this.scheduleMain(function(){self.processDraw();},420);
+};
+HostCore.prototype.confirmDraw=function(pl,indices){
+  var G=this.game,self=this;
+  if(!Array.isArray(indices))return false;
+  var seen={},sel=[];
+  for(var i=0;i<indices.length;i++){
+    var v=indices[i];
+    if(!Number.isInteger(v)||v<0||v>4||seen[v])return false;
+    seen[v]=1; sel.push(v);
+  }
+  if(sel.length>this.locked.maxDraw)return false;
+  if(sel.length===0){this.finishDraw(pl,0);return true;}
+  if(sel.length===1){
+    var openCard=this.drawCard(); openCard.open=true;
+    G.oneOpen={seatId:pl.seatId,card:openCard,replaceIdx:sel[0]};
+    this.addLog(pl.name+" 只換 1 張，觸發 One Open，明牌係 "+cardName(openCard)+"，等佢揀留低定棄掉。");
+    this.broadcast();
+    if(pl.kind==="bot"){
+      this.scheduleMain(function(){self.botOpenDecision(pl);},this.botDelay);
+    }else if(this.isAbsent(pl)){
+      this.scheduleAbsent(pl);
+    }
+    return true;
+  }
+  sel.forEach(function(idx){G.discards.push(pl.hand[idx]);pl.hand[idx]=self.drawCard();});
+  this.finishDraw(pl,sel.length);
+  return true;
+};
+HostCore.prototype.openDecision=function(pl,keep){
+  var G=this.game;
+  if(!G.oneOpen||G.oneOpen.seatId!==pl.seatId)return false;
+  var oo=G.oneOpen;
+  G.discards.push(pl.hand[oo.replaceIdx]);
+  if(keep){
+    pl.hand[oo.replaceIdx]=oo.card;
+    G.oneOpen=null;
+    this.finishDraw(pl,1,"明牌係 "+cardName(oo.card)+"，決定留低");
+  }else{
+    G.discards.push(oo.card);
+    pl.hand[oo.replaceIdx]=this.drawCard();
+    G.oneOpen=null;
+    this.finishDraw(pl,1,"明牌係 "+cardName(oo.card)+"，棄掉抽咗暗牌");
+  }
+  return true;
+};
+HostCore.prototype.botOpenDecision=function(pl){
+  var G=this.game;
+  if(!G.oneOpen||G.oneOpen.seatId!==pl.seatId)return;
+  var trial=pl.hand.slice(); trial[G.oneOpen.replaceIdx]=G.oneOpen.card;
+  var before=eval5(pl.hand),after=eval5(trial);
+  var keep=cmpEval(after,before)>0||after.cat>=2
+    ||(this.botParams(pl).draw>0.4&&after.cat>=1);
+  this.openDecision(pl,keep);
+};
+HostCore.prototype.botDraw=function(pl){
+  var keepIdx=this.chooseKeep(pl);
+  var discardIdx=[0,1,2,3,4].filter(function(i){return keepIdx.indexOf(i)<0;});
+  this.confirmDraw(pl,discardIdx);
+};
+
+/* ---------- bot brain ---------- */
+var CAT_SCORE=[4,16,34,52,68,80,90,97,100];
+function catNorm(cat){return [0.05,0.34,0.55,0.70,0.80,0.86,0.91,0.97,1][cat];}
+function holePotential(hand){
+  var ev=eval5(hand);
+  var score=catNorm(ev.cat)*0.75;
+  var suitCount=[0,0,0,0]; hand.forEach(function(c){suitCount[c.s]++;});
+  score+=suitCount.filter(function(n){return n>=2;}).length*0.045;
+  score+=hand.filter(function(c){return c.r>=11;}).length*0.035;
+  if(hand.some(function(c){return c.r===14;}))score+=0.05;
+  var uniq=[];hand.forEach(function(c){if(uniq.indexOf(c.r)<0)uniq.push(c.r);});
+  uniq.sort(function(a,b){return a-b;});
+  if(uniq.length>=4&&uniq[uniq.length-1]-uniq[0]<=5)score+=0.07;
+  return Math.min(score,0.97);
+}
+function drawPotential(hand){
+  var suitCount=[0,0,0,0]; hand.forEach(function(c){suitCount[c.s]++;});
+  var bonus=0;
+  if(Math.max.apply(null,suitCount)===4)bonus+=0.16;
+  var uniq=[];hand.forEach(function(c){if(uniq.indexOf(c.r)<0)uniq.push(c.r);});
+  if(uniq.length===5){
+    var sorted=uniq.slice().sort(function(a,b){return a-b;});
+    if(sorted[4]-sorted[0]===4)bonus+=0.14;
+    else if(sorted[3]-sorted[0]===3||sorted[4]-sorted[1]===3)bonus+=0.08;
+  }
+  return bonus;
+}
+HostCore.prototype.botStrength=function(pl){
+  var G=this.game,drawEv=eval5(pl.hand);
+  if(G.board.length<3)
+    return Math.min(0.97,holePotential(pl.hand)+drawPotential(pl.hand)*0.5);
+  var omEv=bestOmaha(pl.hand,G.board);
+  var s=0.52*catNorm(omEv.cat)+0.48*catNorm(drawEv.cat);
+  if(omEv.cat>=2&&drawEv.cat>=2)s+=0.07;
+  if(G.stage==="flop"||(G.stage==="turn"&&this.locked.turnDraw))
+    s+=drawPotential(pl.hand)*0.55;
+  return Math.max(0.02,Math.min(0.98,s));
+};
+HostCore.prototype.botParams=function(pl){
+  var st=BOT_STYLES[pl.styleKey]||BOT_STYLES.balanced;
+  return{loose:pl.loose+st.loose,
+    aggro:Math.max(0.02,Math.min(1.15,pl.aggro+st.aggro)),
+    bluff:st.bluff,size:st.size,draw:st.draw};
+};
+HostCore.prototype.potLimitMaxTo=function(pl){
+  var G=this.game,callAmt=Math.max(0,G.currentBet-pl.bet);
+  return Math.min(pl.bet+pl.stack,G.currentBet+G.pot+callAmt);
+};
+HostCore.prototype.botAct=function(pl){
+  var G=this.game,self=this;
+  if(pl.folded||pl.allIn){this.proceed();return;}
+  var callAmt=G.currentBet-pl.bet;
+  var opponents=this.activePlayers().length-1;
+  var bp=this.botParams(pl);
+  var strength=this.botStrength(pl)+bp.loose*0.35+(Math.random()-0.5)*0.14;
+  strength-=Math.max(0,opponents-2)*0.035;
+  var canRaise=this.potLimitMaxTo(pl)>G.currentBet&&pl.stack>callAmt;
+  function raiseTo(frac){
+    var target=G.currentBet+Math.max(G.minRaise,Math.round(G.pot*frac*bp.size/10)*10);
+    target=Math.min(target,self.potLimitMaxTo(pl));
+    if(target<=G.currentBet)return false;
+    self.applyAction(pl,"raise",target); return true;
+  }
+  if(callAmt<=0){
+    if(canRaise&&strength>0.50-(bp.aggro-0.5)*0.10&&Math.random()<0.30+bp.aggro*0.6){
+      if(raiseTo(0.45+Math.random()*0.55))return;
+    }
+    if(canRaise&&strength<0.30&&Math.random()<bp.aggro*0.20*bp.bluff){
+      if(raiseTo(0.5))return;
+    }
+    this.applyAction(pl,"check"); return;
+  }
+  var potOdds=callAmt/(G.pot+callAmt);
+  var need=potOdds*0.85+0.10;
+  if(strength>0.78-(bp.aggro-0.5)*0.10&&canRaise&&Math.random()<0.45+bp.aggro*0.55){
+    if(raiseTo(0.6+Math.random()*0.5))return;
+  }
+  if(strength>=need||(callAmt<=BB&&strength>0.16)){
+    this.applyAction(pl,"call"); return;
+  }
+  this.applyAction(pl,"fold");
+};
+HostCore.prototype.chooseKeep=function(pl){
+  var G=this.game;
+  var unseen=[];
+  for(var s=0;s<4;s++)for(var r=2;r<=14;r++){
+    var known=pl.hand.some(function(h){return h.r===r&&h.s===s;})
+      ||G.board.some(function(h){return h.r===r&&h.s===s;});
+    if(!known)unseen.push({r:r,s:s});
+  }
+  var best=null,bestScore=-1e9,drawBias=this.botParams(pl).draw;
+  for(var mask=0;mask<32;mask++){
+    var keep=[];
+    for(var i=0;i<5;i++)if(mask&(1<<i))keep.push(i);
+    if(5-keep.length>this.locked.maxDraw)continue;
+    var need=5-keep.length,keptCards=keep.map(function(idx){return pl.hand[idx];});
+    var total=0,trials=need===0?1:110;
+    for(var t=0;t<trials;t++){
+      var hand=keptCards.slice(),used={};
+      while(hand.length<5){
+        var c=unseen[Math.floor(Math.random()*unseen.length)];
+        var key=c.r+"-"+c.s;
+        if(used[key])continue;
+        used[key]=1; hand.push(c);
+      }
+      var ev=eval5(hand);
+      total+=CAT_SCORE[ev.cat]+(ev.tie[0]||0)*0.12;
+    }
+    var score=total/trials;
+    var suitCount=[0,0,0,0]; keptCards.forEach(function(c){suitCount[c.s]++;});
+    score+=suitCount.filter(function(n){return n>=2;}).length*1.6;
+    if(Math.max.apply(null,suitCount)===4)score+=2.4*drawBias;
+    var keptUniq=[]; keptCards.forEach(function(c){if(keptUniq.indexOf(c.r)<0)keptUniq.push(c.r);});
+    if(keptUniq.length===4){
+      var ks=keptUniq.slice().sort(function(a,b){return a-b;});
+      if(ks[3]-ks[0]<=4)score+=2.0*drawBias;
+    }
+    score+=keptCards.filter(function(c){return c.r>=12;}).length*0.9*(1-0.2*drawBias);
+    var rc={}; keptCards.forEach(function(c){rc[c.r]=(rc[c.r]||0)+1;});
+    Object.keys(rc).forEach(function(r){if(rc[r]>=2)score+=2.2*(1-0.25*drawBias);});
+    if(score>bestScore){bestScore=score;best=keep;}
+  }
+  return best;
+};
+
+/* ---------- showdown ---------- */
+HostCore.prototype.awardFoldWin=function(winner){
+  var G=this.game;
+  G.stage="over"; G.turn=-1;
+  var potWon=G.pot;
+  winner.stack+=potWon; winner.won=potWon; G.pot=0;
+  G.result={type:"fold",totalPot:potWon,winnerSeatId:winner.seatId,winnerName:winner.name};
+  this.addLog(winner.name+" 贏晒全池 "+fmt(potWon)+"（其他人棄牌）。");
+  this.broadcast();
+};
+HostCore.prototype.showdown=function(){
+  var G=this.game;
+  G.stage="showdown"; G.turn=-1;
+  var act=this.activePlayers();
+  act.forEach(function(pl){
+    pl.omahaEv=bestOmaha(pl.hand,G.board);
+    pl.drawEv=eval5(pl.hand);
+    pl.won=0; pl.wonOmaha=0; pl.wonDraw=0;
+  });
+  var levels=[];
+  G.players.forEach(function(pl){
+    if(pl.totalBet>0&&levels.indexOf(pl.totalBet)<0)levels.push(pl.totalBet);
+  });
+  levels.sort(function(a,b){return a-b;});
+  var prev=0,totalPot=G.pot;
+  levels.forEach(function(level){
+    var contributors=G.players.filter(function(pl){return pl.totalBet>=level;});
+    var amount=(level-prev)*contributors.length,perHead=level-prev; prev=level;
+    if(amount<=0)return;
+    var eligible=contributors.filter(function(pl){return !pl.folded;});
+    if(eligible.length===0){
+      /* 冇人合資格攞呢層（例如大注玩家後來棄牌）：退返俾落注嘅人，唔會唔見籌碼 */
+      contributors.forEach(function(pl){pl.stack+=perHead;});
+      return;
+    }
+    var halfO=Math.floor(amount/2),halfD=amount-halfO;
+    [["omahaEv",halfO,"wonOmaha"],["drawEv",halfD,"wonDraw"]].forEach(function(part){
+      var key=part[0],amt=part[1],wonKey=part[2],best=null;
+      eligible.forEach(function(pl){if(!best||cmpEval(pl[key],best)>0)best=pl[key];});
+      var winners=eligible.filter(function(pl){return cmpEval(pl[key],best)===0;});
+      var share=Math.floor(amt/winners.length),rem=amt-share*winners.length;
+      winners.forEach(function(pl,i){
+        var w=share+(i<rem?1:0);
+        pl[wonKey]+=w; pl.won+=w; pl.stack+=w;
+      });
+    });
+  });
+  G.pot=0;
+  var omahaWinners=act.filter(function(pl){return pl.wonOmaha>0;});
+  var drawWinners=act.filter(function(pl){return pl.wonDraw>0;});
+  var scoop=null;
+  if(omahaWinners.length===1&&drawWinners.length===1&&omahaWinners[0]===drawWinners[0])
+    scoop=omahaWinners[0];
+  this.addLog("攤牌！Omaha 一半："+omahaWinners.map(function(x){return x.name;}).join("、")
+    +"；Draw 一半："+drawWinners.map(function(x){return x.name;}).join("、")
+    +(scoop?"；"+scoop.name+" Scoop 全池！":"")+"。");
+  G.result={type:"showdown",totalPot:totalPot,
+    scoopSeatId:scoop?scoop.seatId:null,scoopName:scoop?scoop.name:null,
+    omahaWinners:omahaWinners.map(function(x){return x.name;}),
+    drawWinners:drawWinners.map(function(x){return x.name;}),
+    rows:act.map(function(pl){
+      return{seatId:pl.seatId,name:pl.name,
+        hand:pl.hand.map(function(c){return{r:c.r,s:c.s,open:!!c.open};}),
+        omahaName:evalName(pl.omahaEv),drawName:evalName(pl.drawEv),
+        omahaWin:omahaWinners.indexOf(pl)>=0,drawWin:drawWinners.indexOf(pl)>=0,
+        won:pl.won,wonOmaha:pl.wonOmaha,wonDraw:pl.wonDraw};
+    })};
+  this.broadcast();
+};
+
+/* ---------- validated player intents ---------- */
+HostCore.prototype.handleMessage=function(seatId,msg){
+  if(!msg||typeof msg.type!=="string")return false;
+  var G=this.game;
+  switch(msg.type){
+    case "settings": return this.updateSettings(seatId,msg.settings);
+    case "start": case "next": return this.startHand(seatId);
+    case "backToLobby": return this.backToLobby(seatId);
+    case "resetStacks": return this.resetStacks(seatId);
+    case "kick": return this.kickHuman(seatId,msg.seatId);
+    case "topup": return this.topUp(seatId,msg.amount,msg.targetSeatId);
+    case "topupAllBots": return this.topUpAllBots(seatId,msg.amount);
+    case "leave":
+      if(seatId!=="host")this.disconnectHuman(seatId,true);
+      return true;
+    case "chat": {
+      var ch=this.humanBySeat(seatId);
+      if(!ch||ch.left||!ch.connected)return false;
+      var text=String(msg.text||"")
+        .replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,200);
+      if(!text)return false;
+      var now=Date.now();
+      if(ch.lastChatAt&&now-ch.lastChatAt<250)return false;
+      ch.lastChatAt=now;
+      this.chat.push({id:++this.chatSeq,seatId:seatId,name:ch.name,text:text});
+      if(this.chat.length>80)this.chat.splice(0,this.chat.length-80);
+      this.broadcast();
+      return true;
+    }
+    case "voice": {
+      var vh=this.humanBySeat(seatId);
+      if(!vh||vh.left||!vh.connected)return false;
+      if(msg.on)this.voice[seatId]={muted:!!msg.muted};
+      else delete this.voice[seatId];
+      this.broadcast();
+      return true;
+    }
+    case "action": {
+      if(!G||!this.handInProgress())return false;
+      if(["preflop","flop","turn","river"].indexOf(G.stage)<0)return false;
+      var pl=G.turn>=0?G.players[G.turn]:null;
+      if(!pl||pl.seatId!==seatId||pl.kind!=="human"||pl.folded||pl.allIn)return false;
+      var callAmt=G.currentBet-pl.bet;
+      if(msg.act==="fold"){
+        if(callAmt<=0)return false;
+        this.applyAction(pl,"fold"); return true;
+      }
+      if(msg.act==="check"){
+        if(callAmt>0)return false;
+        this.applyAction(pl,"check"); return true;
+      }
+      if(msg.act==="call"){
+        if(callAmt<=0)return false;
+        this.applyAction(pl,"call"); return true;
+      }
+      if(msg.act==="raise"){
+        var maxTo=this.potLimitMaxTo(pl);
+        if(maxTo<=G.currentBet||pl.stack<=callAmt)return false;
+        var minTo=Math.min(G.currentBet+G.minRaise,pl.bet+pl.stack);
+        var to=Math.round(Number(msg.to));
+        if(!isFinite(to))return false;
+        to=Math.max(minTo,Math.min(maxTo,to));
+        this.applyAction(pl,"raise",to); return true;
+      }
+      return false;
+    }
+    case "draw": {
+      if(!G||(G.stage!=="draw"&&G.stage!=="draw2")||G.oneOpen)return false;
+      var dp=G.drawQueue.length?G.players[G.drawQueue[0]]:null;
+      if(!dp||dp.seatId!==seatId||dp.kind!=="human")return false;
+      return this.confirmDraw(dp,msg.indices);
+    }
+    case "openDecision": {
+      if(!G||!G.oneOpen||G.oneOpen.seatId!==seatId)return false;
+      var op=this.playerBySeat(seatId);
+      if(!op||op.kind!=="human")return false;
+      return this.openDecision(op,!!msg.keep);
+    }
+  }
+  return false;
+};
+
+/* ---------- personalized state sync ---------- */
+HostCore.prototype.syncStacks=function(){
+  var self=this;
+  if(!this.game)return;
+  this.game.players.forEach(function(pl){
+    var entry=pl.kind==="bot"?self.botBySeat(pl.seatId):self.humanBySeat(pl.seatId);
+    if(entry)entry.stack=pl.stack;
+  });
+};
+HostCore.prototype.viewFor=function(viewerSeatId){
+  var self=this,G=this.game;
+  var connectedN=this.connectedHumans().length;
+  var botN=this.botCountFor(connectedN);
+  var view={
+    type:"state",seq:this.seq,roomCode:this.roomCode,phase:this.phase,
+    youSeatId:viewerSeatId,isHost:viewerSeatId==="host",
+    handNo:this.handNo,handInProgress:this.handInProgress(),
+    humanCount:this.humanCount(),maxHumans:MAX_HUMANS,
+    connectedHumans:connectedN,effectiveTotal:this.effectiveTotal(connectedN),
+    botCount:botN,settings:clone(this.settings),locked:this.locked?clone(this.locked):null,
+    humans:this.humans.filter(function(h){return !h.left;}).map(function(h){
+      return{seatId:h.seatId,name:h.name,stack:h.stack,connected:h.connected,
+        isHost:h.isHost,waiting:self.phase==="game"&&!self.isInHand(h.seatId)};
+    }),
+    botsPreview:this.bots.slice(0,botN).map(function(b){
+      var styleKey=self.settings.botStyles[b.slot];
+      return{seatId:b.seatId,slot:b.slot,name:b.name,stack:b.stack,
+        styleKey:styleKey,styleLabel:BOT_STYLES[styleKey].label};
+    }),
+    log:this.log.slice(0,16),
+    chat:this.chat.slice(-50),
+    voice:Object.keys(this.voice).filter(function(seatId){
+      var h=self.humanBySeat(seatId);
+      return h&&!h.left&&h.connected;
+    }).map(function(seatId){
+      return{seatId:seatId,name:self.humanBySeat(seatId).name,
+        muted:!!self.voice[seatId].muted};
+    }),
+    game:null
+  };
+  if(G){
+    var turnSeatId=G.turn>=0?G.players[G.turn].seatId:null;
+    view.game={
+      stage:G.stage,board:G.board.map(function(c){return{r:c.r,s:c.s,open:false};}),
+      reservedCount:G.reserved.length,pot:G.pot,currentBet:G.currentBet,minRaise:G.minRaise,
+      turnSeatId:turnSeatId,
+      dealerSeatId:G.players[G.dealer].seatId,
+      sbSeatId:G.sbIdx>=0?G.players[G.sbIdx].seatId:null,
+      bbSeatId:G.bbIdx>=0?G.players[G.bbIdx].seatId:null,
+      oneOpen:G.oneOpen?{seatId:G.oneOpen.seatId,
+        card:{r:G.oneOpen.card.r,s:G.oneOpen.card.s,open:true}}:null,
+      result:G.result?clone(G.result):null,
+      players:G.players.map(function(pl){
+        var h=pl.kind==="human"?self.humanBySeat(pl.seatId):null;
+        var reveal=G.stage==="showdown"&&!pl.folded;
+        return{seatId:pl.seatId,name:pl.name,kind:pl.kind,slot:pl.slot,
+          styleKey:pl.styleKey,
+          styleLabel:pl.kind==="bot"?(BOT_STYLES[pl.styleKey]||BOT_STYLES.balanced).label:null,
+          stack:pl.stack,bet:pl.bet,totalBet:pl.totalBet,folded:pl.folded,allIn:pl.allIn,
+          acted:pl.acted,lastAction:pl.lastAction,drawCount:pl.drawCount,
+          drawCount2:pl.drawCount2,won:pl.won,
+          connected:pl.kind==="bot"?true:!!(h&&h.connected&&!h.left),
+          hand:pl.hand.map(function(c){
+            if(pl.seatId===viewerSeatId||reveal||c.open)
+              return{r:c.r,s:c.s,open:!!c.open};
+            return{back:true};
+          })};
+      })
+    };
+  }
+  return view;
+};
+HostCore.prototype.broadcast=function(){
+  this.refreshBotNames();
+  this.syncStacks();
+  this.seq++;
+  var self=this;
+  this.humans.forEach(function(h){
+    if(h.connected&&h.send){
+      try{h.send(self.viewFor(h.seatId));}catch(e){/* 單一連接出錯唔好拖垮全枱 */}
+    }
+  });
+};
+
+/* ================= client UI + WebRTC networking ================= */
+var NET={role:null,hostCore:null,hostConn:null,conns:{},connSeat:{},
+  roomCode:"",myName:"",view:null,intentionalLeave:false,hostGone:false,
+  joinTimer:null,createTimer:null,createAttempts:0,joined:false,
+  probeClients:[],probeTimer:null,probeSeq:0,
+  brokers:[],manualPending:{},transportKind:null,lineStatus:"",
+  attemptSeq:0,retryFn:null,manualFn:null,connecting:false,
+  lastManualInvite:"",lastManualReply:""};
+/* 連接各階段嘅 timeout：任何一階段冇回應都唔會無限等，
+   唔通就出錯誤訊息加「重試」同「改用手動連接」掣。 */
+var TIMEOUTS={brokerOpen:6000,hostWait:9000,guestWait:15000,stateWait:7000,iceGather:4000};
+var LOCAL={selected:{},drawKey:"",topupAmount:500,botTopupAmount:500,
+  settingsSig:"",lobbySig:"",botTopupSig:"",lastPhase:"",raiseKey:"",raiseValue:null,
+  nameEdited:false,chatSig:"",voiceSig:"",manualBoxInit:false};
+
+function $(id){return document.getElementById(id);}
+function setConn(text,mode){
+  var t=$("connText"),d=$("connDot");
+  if(t)t.textContent=text;
+  if(d)d.className="dot"+(mode?" "+mode:"");
+}
+function entryError(msg){
+  var el=$("entryError");if(el)el.textContent=msg||"";
+  if(!msg)hideEntryRetry();
+}
+function updateEntryActions(){
+  var box=$("entryActions"),retry=$("entryRetryBtn"),cancel=$("entryCancelBtn"),
+      manual=$("entryManualBtn");
+  if(!box||!retry||!cancel)return;
+  cancel.hidden=!NET.connecting;
+  retry.hidden=!NET.retryFn;
+  if(manual)manual.hidden=!NET.manualFn;
+  box.hidden=!(NET.connecting||NET.retryFn||NET.manualFn);
+}
+function setEntryConnecting(on){
+  NET.connecting=!!on;
+  var c=$("createBtn"),j=$("joinBtn");
+  if(c)c.disabled=!!on;
+  if(j)j.disabled=!!on;
+  updateEntryActions();
+}
+function showEntryRetry(msg,retryFn,manualFn){
+  NET.retryFn=retryFn||null;
+  NET.manualFn=manualFn||null;
+  var el=$("entryError");if(el)el.textContent=msg||"";
+  updateEntryActions();
+}
+function hideEntryRetry(){
+  NET.retryFn=null;
+  NET.manualFn=null;
+  updateEntryActions();
+}
+/* 邀請連結：用當前頁面網址（location.href）加 ?room=房號 自動產生。
+   放 GitHub Pages 之後，朋友撳呢條連結就會自動入房。 */
+function inviteLink(code){
+  var href=(typeof window!=="undefined"&&window.location&&window.location.href)
+    ?String(window.location.href):"";
+  var base=href.split("#")[0].split("?")[0];
+  return base+"?room="+encodeURIComponent(code||NET.roomCode||"");
+}
+function manualStatus(id,text,kind){
+  var el=$(id);
+  if(!el)return;
+  el.textContent=text||"";
+  el.className="manual-status"+(kind?" "+kind:"");
+}
+function copyTextToClipboard(text,btn,okLabel){
+  var label=btn?btn.textContent:"";
+  function done(){
+    if(btn){btn.textContent=okLabel||"已複製";
+      setTimeout(function(){btn.textContent=label;},1800);}
+  }
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done();}
+    catch(e){if(btn)btn.textContent="複製唔到，請長㩒全選複製";}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done,fallback);
+  else fallback();
+}
+function sendIntent(msg){
+  if(NET.role==="host"&&NET.hostCore){
+    NET.hostCore.handleMessage("host",msg);
+  }else if(NET.role==="guest"&&NET.hostConn&&NET.hostConn.open){
+    try{NET.hostConn.send(msg);}catch(e){showDisconnect("送唔到訊息俾房主，可能已經斷線。",true);}
+  }
+}
+function myPlayer(view){
+  if(!view||!view.game)return null;
+  for(var i=0;i<view.game.players.length;i++)
+    if(view.game.players[i].seatId===view.youSeatId)return view.game.players[i];
+  return null;
+}
+function playerName(view,seatId){
+  if(view&&view.game){
+    for(var i=0;i<view.game.players.length;i++)
+      if(view.game.players[i].seatId===seatId)return view.game.players[i].name;
+  }
+  return "";
+}
+function cardHTML(c,cls,forceFace){
+  if(!c||c.back)return '<div class="card back '+cls+'" aria-label="暗牌"></div>';
+  return '<div class="card '+(RED[c.s]?"red":"")+" "+cls+(c.open?" open-card":"")+'" aria-label="'+cardName(c)+'">'
+    +(c.open?'<span class="openlab">明牌</span>':"")
+    +'<span class="r">'+rl(c.r)+'</span><span class="s">'+SUITS[c.s]+"</span></div>";
+}
+function topupHTML(compact){
+  return '<div class="row"><span class="title">Top up 自己籌碼</span>'
+    +'<button type="button" class="quick-btn" data-topup-quick="500">+500</button>'
+    +'<button type="button" class="quick-btn" data-topup-quick="1000">+1,000</button>'
+    +'<button type="button" class="quick-btn" data-topup-quick="2000">+2,000</button>'
+    +'<span class="stepper"><button type="button" data-topup-step="-500" aria-label="減少 500">−</button>'
+    +'<span class="amt topup-amt">'+fmt(LOCAL.topupAmount)+'</span>'
+    +'<button type="button" data-topup-step="500" aria-label="增加 500">＋</button></span>'
+    +'<button type="button" class="confirm-btn" data-topup-confirm="1">加 '+ '<span class="topup-amt">'+fmt(LOCAL.topupAmount)+'</span></button>'
+    +(compact?"":'<span class="muted">每次以 500 做單位，即時加到你 stack，只影響之後下注。</span>')
+    +"</div>";
+}
+function segHTML(label,group,options,current,disabled){
+  return '<div class="set-group"><span class="set-label">'+label+'</span><div class="seg" role="group" aria-label="'+esc(label)+'">'
+    +options.map(function(o){
+      var active=String(o[0])===String(current);
+      return '<button type="button" data-setting="'+group+":"+o[0]+'" class="'+(active?"active":"")+'" aria-pressed="'+active+'"'
+        +(disabled?" disabled":"")+">"+o[1]+"</button>";
+    }).join("")+"</div></div>";
+}
+function renderSettings(view){
+  var sig=JSON.stringify([view.settings,view.isHost,view.phase,view.botCount,
+    view.connectedHumans,view.locked,view.handNo]);
+  if(sig===LOCAL.settingsSig)return;
+  LOCAL.settingsSig=sig;
+  var s=view.settings,host=view.isHost;
+  $("settingsSummary").textContent=host?"玩法設定（房主 set，改咗下一局生效）":"玩法設定（房主 set）";
+  if(!host){
+    $("settingsPanel").innerHTML='<div class="settings"><span class="set-status">'
+      +(view.locked?"本局模式：<b>"+esc(settingsSummary(view.locked))+"</b>。":"")
+      +"下一局設定：<b>"+esc(settingsSummary(s))+"</b>，枱面 "+view.effectiveTotal
+      +" 人（真人 "+view.connectedHumans+" + bot "+view.botCount+"）。起始籌碼 "+fmt(s.startingStack)
+      +"，bot 自動補碼"+(s.autoTopUpBots?"開":"關")+"。</span></div>";
+    return;
+  }
+  var html='<div class="settings">';
+  html+=segHTML("換牌上限","maxDraw",[[5,"換 0–5 張"],[3,"換 0–3 張"]],s.maxDraw);
+  html+=segHTML("Turn / River 派牌","preDeal",[["off","唔 Pre-deal（換完先派）"],["on","Pre-deal（預先抽起）"]],s.preDeal?"on":"off");
+  html+=segHTML("Turn 後再換牌","turnDraw",[["off","唔換"],["on","換（再換一次）"]],s.turnDraw?"on":"off");
+  html+=segHTML("開局方式","anteMode",[["off","正常 Preflop"],["on","Ante 直接 Flop（每人 20）"]],s.anteMode?"on":"off");
+  html+=segHTML("枱面總人數","totalPlayers",
+    [[2,"2 人"],[3,"3 人"],[4,"4 人"],[5,"5 人"],[6,"6 人"],[7,"7 人"]],s.totalPlayers);
+  html+='<div class="set-group"><span class="set-label">每人起始籌碼</span><div class="seg">'
+    +[500,1000,2000,5000].map(function(v){
+      return '<button type="button" data-start-preset="'+v+'" class="'+(s.startingStack===v?"active":"")+'">'+fmt(v)+"</button>";
+    }).join("")+'</div>'
+    +'<span class="stepper"><button type="button" data-start-step="-500" aria-label="起始籌碼減少 500">−</button>'
+    +'<span class="amt">'+fmt(s.startingStack)+'</span>'
+    +'<button type="button" data-start-step="500" aria-label="起始籌碼增加 500">＋</button></span></div>';
+  html+=segHTML("Bot 自動補碼","autoTopUpBots",
+    [["on","開（開局補到起始籌碼）"],["off","關（輸晒先補）"]],s.autoTopUpBots?"on":"off");
+  if(view.botsPreview.length){
+    html+='<div class="bot-pickers"><span class="set-label">Bot 風格</span>'
+      +view.botsPreview.map(function(b){
+        return '<label class="bot-picker">'+esc(b.name)
+          +'<select data-bot-style="'+b.slot+'" aria-label="'+esc(b.name)+' 嘅風格">'
+          +BOT_STYLE_KEYS.map(function(k){
+            return '<option value="'+k+'"'+(b.styleKey===k?" selected":"")+">"+BOT_STYLES[k].label+"</option>";
+          }).join("")+"</select></label>";
+      }).join("")+"</div>";
+  }else{
+    html+='<span class="set-status">而家冇 bot 補位（真人已經夠枱面人數）。</span>';
+  }
+  html+='<span class="set-status">真人 <b>'+view.humanCount+"/"+MAX_HUMANS+"</b>，枱面 <b>"
+    +view.effectiveTotal+" 人</b>（真人 "+view.connectedHumans+" + bot "+view.botCount+"）。"
+    +(view.locked?"本局模式：<b>"+esc(settingsSummary(view.locked))+"</b>。":"")
+    +"改設定下一局生效；起始籌碼喺開第一局之前改會即時套用全枱，之後影響新入房玩家同 bot 自動補碼目標。</span>";
+  html+="</div>";
+  $("settingsPanel").innerHTML=html;
+}
+function renderRoom(view){
+  $("entryPanel").hidden=true;
+  $("roomPanel").hidden=false;
+  $("chatPanel").hidden=false;
+  renderChat(view);
+  renderVoice(view);
+  $("roomCodeText").textContent=view.roomCode;
+  var linkBtn=$("copyInviteLinkBtn");
+  if(linkBtn)linkBtn.hidden=(NET.transportKind==="manual");
+  $("inviteHint").innerHTML=(NET.transportKind==="manual"&&view.isHost
+    ?"你開咗<b>手動房間</b>：用下面「手動邀請朋友」逐個俾邀請碼朋友入嚟。"
+    :"㩒「<b>複製邀請連結</b>」俾朋友，佢哋撳入就會<b>自動入房</b>（房號 <b>"
+      +esc(view.roomCode)+"</b> 已經喺連結入面），唔使打房號、唔使 copy 邀請碼。"
+      +"自動連接會同時試多條牽線，邊條通就用邊條；真係全部唔通，先用下面「手動邀請朋友」。")
+    +(view.isHost?"你係房主，<b>呢個瀏覽器要保持開住</b>，唔好閂 tab。":"");
+  var manualBox=$("manualInviteBox");
+  if(manualBox){
+    manualBox.hidden=!view.isHost;
+    if(view.isHost&&!LOCAL.manualBoxInit){
+      manualBox.open=true;   /* 房主入大堂即見到邀請碼區，㩒一下就產生 */
+      LOCAL.manualBoxInit=true;
+    }
+  }
+  $("roomPills").innerHTML=
+    '<span class="pill">真人 <b>'+view.humanCount+"/"+MAX_HUMANS+"</b></span>"
+    +'<span class="pill">枱面 <b>'+view.effectiveTotal+" 人</b>（bot "+view.botCount+"）</span>"
+    +(view.handNo?'<span class="pill">第 <b>'+view.handNo+"</b> 局</span>":"")
+    +'<span class="pill">'+esc(settingsSummary(view.locked||view.settings))+"</span>";
+  var showList=view.phase==="lobby";
+  $("playerList").hidden=!showList;
+  if(showList){
+    var rows=view.humans.map(function(h){
+      return "<li><span class=\"who-name\">"+esc(h.name)+"</span>"
+        +(h.isHost?'<span class="tag host">房主</span>':"")
+        +(h.seatId===view.youSeatId?'<span class="tag you">你</span>':"")
+        +(!h.connected?'<span class="tag off">斷線</span>':"")
+        +(h.waiting?'<span class="tag wait">等下一局</span>':"")
+        +'<span class="stack">籌碼 '+fmt(h.stack)+"</span>"
+        +(view.isHost&&!h.connected&&!h.isHost
+          ?'<button type="button" class="kick-btn" data-kick="'+esc(h.seatId)+'">移除座位</button>':"")
+        +"</li>";
+    }).join("");
+    rows+=view.botsPreview.map(function(b){
+      return "<li><span class=\"who-name\">"+esc(b.name)+'</span><span class="tag bot">Bot · '
+        +esc(b.styleLabel)+'</span><span class="stack">籌碼 '+fmt(b.stack)+"</span></li>";
+    }).join("");
+    $("playerList").innerHTML=rows;
+  }
+  if(view.phase!==LOCAL.lastPhase){
+    $("settingsBox").open=view.phase==="lobby";
+    LOCAL.lastPhase=view.phase;
+    LOCAL.settingsSig=""; LOCAL.lobbySig=""; LOCAL.botTopupSig="";
+  }
+  renderSettings(view);
+  var lobbySig=JSON.stringify([view.phase,view.isHost,view.effectiveTotal,
+    view.connectedHumans,view.botCount,view.handInProgress]);
+  if(lobbySig!==LOCAL.lobbySig){
+    LOCAL.lobbySig=lobbySig;
+    if(view.phase==="lobby"){
+      $("lobbyActions").innerHTML=view.isHost
+        ?'<button class="big-btn" type="button" data-act="start">開始遊戲<small>枱面 '
+          +view.effectiveTotal+" 人：真人 "+view.connectedHumans+" + bot "+view.botCount+"</small></button>"
+        :'<p class="muted" style="margin:12px 0 0">等房主 set 好玩法同開始遊戲…</p>';
+      $("lobbyTopup").hidden=false;
+      $("lobbyTopup").innerHTML=topupHTML(false);
+    }else{
+      $("lobbyActions").innerHTML="";
+      $("lobbyTopup").hidden=true;
+      $("lobbyTopup").innerHTML="";
+    }
+  }
+  /* 房主幫 bot 補碼 */
+  var botBox=$("botTopupBox");
+  if(!view.isHost){botBox.hidden=true;botBox.innerHTML="";}
+  else{
+    var botsInGame=view.game?view.game.players.filter(function(p){return p.kind==="bot";}):[];
+    var botRows=(view.phase==="game"?botsInGame:view.botsPreview);
+    var sig2=JSON.stringify([view.phase,botRows.map(function(b){return[b.seatId,b.stack];})]);
+    if(sig2!==LOCAL.botTopupSig){
+      LOCAL.botTopupSig=sig2;
+      botBox.hidden=false;
+      botBox.innerHTML=botRows.length
+        ?'<div class="row"><span class="title">幫 Bot top up（房主）</span>'
+          +botRows.map(function(b){
+            return '<button type="button" class="quick-btn" data-bot-topup="'+esc(b.seatId)+'">'
+              +esc(b.name)+" +500（"+fmt(b.stack)+"）</button>";
+          }).join("")
+          +'<span class="stepper"><button type="button" data-bot-topup-step="-500" aria-label="全部 bot 金額減少 500">−</button>'
+          +'<span class="amt bot-topup-amt">'+fmt(LOCAL.botTopupAmount)+'</span>'
+          +'<button type="button" data-bot-topup-step="500" aria-label="全部 bot 金額增加 500">＋</button></span>'
+          +'<button type="button" class="confirm-btn" data-bot-topup-all="1">全部 Bot +<span class="bot-topup-amt">'
+          +fmt(LOCAL.botTopupAmount)+"</span></button></div>"
+        :'<div class="row"><span class="title">幫 Bot top up（房主）</span><span class="muted">而家冇 bot。</span></div>';
+    }
+  }
+}
+function seatHTML(view,pl){
+  var G=view.game;
+  var tags="";
+  if(pl.seatId===G.dealerSeatId)tags+='<span class="dbtn" title="莊家 Dealer">D</span>';
+  if(pl.seatId===G.sbSeatId&&G.stage!=="over")tags+='<span class="blindtag">SB</span>';
+  if(pl.seatId===G.bbSeatId&&G.stage!=="over")tags+='<span class="blindtag">BB</span>';
+  var cls="seat"+(G.turnSeatId===pl.seatId&&G.stage!=="showdown"&&G.stage!=="over"?" turn":"")
+    +(pl.folded?" folded":"")+(pl.won>0&&G.result?" winner":"")
+    +(!pl.connected?" offline":"");
+  return '<div class="'+cls+'">'
+    +'<div class="name">'+esc(pl.name)+" "+tags+"</div>"
+    +"<div>"+(pl.kind==="bot"
+        ?'<span class="styletag">Bot · '+esc(pl.styleLabel)+"</span>"
+        :'<span class="styletag">真人</span>')
+      +(!pl.connected?' <span class="styletag offtag">斷線</span>':"")+"</div>"
+    +'<div class="stack">籌碼 '+fmt(pl.stack)+"</div>"
+    +'<div class="minicards">'+pl.hand.map(function(c){return cardHTML(c,"mini");}).join("")+"</div>"
+    +(pl.bet>0?'<div><span class="betbadge'+(pl.allIn?" allin":"")+'">注 '+fmt(pl.bet)+(pl.allIn?" All-in":"")+"</span></div>":"")
+    +(pl.drawCount!==null?'<div><span class="drawbadge">'+(pl.drawCount===0?"Flop後唔換":"Flop後換 "+pl.drawCount+" 張")+"</span></div>":"")
+    +(pl.drawCount2!==null&&pl.drawCount2!==undefined?'<div><span class="drawbadge">'+(pl.drawCount2===0?"Turn後唔換":"Turn後換 "+pl.drawCount2+" 張")+"</span></div>":"")
+    +'<div class="status">'+(pl.folded?"棄牌 Fold":esc(pl.lastAction||""))+"</div></div>";
+}
+function bannerText(view){
+  var G=view.game,me=myPlayer(view);
+  if(!G)return "";
+  if(G.stage==="showdown"){
+    if(G.result&&G.result.scoopName)
+      return G.result.scoopSeatId===view.youSeatId?"你 Scoop 全池！":esc(G.result.scoopName)+" Scoop 全池！";
+    return "分池完成 — 睇吓邊個贏邊一半。";
+  }
+  if(G.stage==="over"&&G.result)
+    return G.result.winnerSeatId===view.youSeatId
+      ?"你贏咗全池 "+fmt(G.result.totalPot)+"！"
+      :esc(G.result.winnerName)+" 贏咗全池 "+fmt(G.result.totalPot)+"。";
+  if(G.oneOpen){
+    var who=playerName(view,G.oneOpen.seatId);
+    return G.oneOpen.seatId===view.youSeatId
+      ?"One Open — 你抽到明牌 "+cardName(G.oneOpen.card)+"，揀留低定棄掉！"
+      :esc(who)+" One Open 明牌 "+cardName(G.oneOpen.card)+"，等佢決定…";
+  }
+  var turnPl=null;
+  G.players.forEach(function(p){if(p.seatId===G.turnSeatId)turnPl=p;});
+  if(G.stage==="draw"||G.stage==="draw2"){
+    var phase=G.stage==="draw2"?"Turn 後":"Flop 後";
+    if(turnPl&&turnPl.seatId===view.youSeatId)
+      return "輪到你"+phase+"換牌 — 㩒低想棄掉嘅牌（最多 "+view.locked.maxDraw+" 張）。";
+    if(turnPl)return '<span class="gold">'+esc(turnPl.name)+"</span> "+phase+"換牌中…"
+      +(!turnPl.connected?"（斷線，等重連，逾時自動唔換）":"");
+    return phase+"換牌…";
+  }
+  if(turnPl){
+    if(turnPl.seatId===view.youSeatId)
+      return "輪到你 — "+STAGE_NAME[G.stage][0]+" "+STAGE_NAME[G.stage][1];
+    return "等 <span class=\"gold\">"+esc(turnPl.name)+"</span> 行動…"
+      +(!turnPl.connected?"（斷線，等重連，逾時自動棄牌／過牌）":"");
+  }
+  if(me&&me.folded)return "你已經棄牌，睇住佢哋打埋呢局。";
+  return STAGE_NAME[G.stage]?STAGE_NAME[G.stage][0]+" — 全部 All-in，自動開牌…":"";
+}
+function renderResult(view){
+  var G=view.game,r=G&&G.result;
+  if(!r){$("resultSlot").innerHTML="";return;}
+  if(r.type==="fold"){
+    $("resultSlot").innerHTML='<section class="result"><h2>'
+      +(r.winnerSeatId===view.youSeatId?"你贏咗呢局！":esc(r.winnerName)+" 贏咗呢局")+"</h2>"
+      +'<div class="scoop">其他人全部棄牌，'+esc(r.winnerName)+" 贏晒全池 "+fmt(r.totalPot)+"</div></section>";
+    return;
+  }
+  var rows=r.rows.map(function(row){
+    return "<tr><td><b>"+esc(row.name)+"</b><br><span style=\"color:var(--muted)\">"
+      +row.hand.map(cardName).join(" ")+"</span></td>"
+      +"<td>"+esc(row.omahaName)+(row.omahaWin?'<span class="winbadge">贏 Omaha 半池</span>':"")+"</td>"
+      +"<td>"+esc(row.drawName)+(row.drawWin?'<span class="winbadge">贏 Draw 半池</span>':"")+"</td>"
+      +'<td class="won">'+(row.won>0?"+"+fmt(row.won):"—")+"</td></tr>";
+  }).join("");
+  $("resultSlot").innerHTML='<section class="result"><h2>攤牌結果 · 總池 '+fmt(r.totalPot)+"</h2>"
+    +(r.scoopName?'<div class="scoop">'+esc(r.scoopName)+" Scoop！贏晒 Omaha 同 Draw 兩半池！</div>"
+      :'<div class="scoop">Omaha 一半：'+esc(r.omahaWinners.join("、"))
+       +" · Draw 一半："+esc(r.drawWinners.join("、"))+"</div>")
+    +'<div class="tablewrap"><table><thead><tr><th>玩家</th><th>Omaha 牌（2+3）</th><th>Draw 牌（5 張底牌）</th><th>贏得</th></tr></thead>'
+    +"<tbody>"+rows+"</tbody></table></div></section>";
+}
+function renderActions(view){
+  var G=view.game,me=myPlayer(view),box=$("actions");
+  if(!G){box.innerHTML="";return;}
+  if(G.stage==="over"||G.stage==="showdown"){
+    box.innerHTML=view.isHost
+      ?'<div class="btnrow"><button class="act-btn raise" type="button" data-act="next">下一局</button>'
+        +'<button class="act-btn" type="button" data-act="backToLobby">返回大堂</button>'
+        +'<button class="act-btn fold" type="button" data-act="resetStacks">全枱重置籌碼</button></div>'
+      :'<div class="waiting-line">等房主開下一局…你而家可以 top up 自己籌碼（喺你個座位下面）。</div>';
+    return;
+  }
+  if(G.oneOpen){
+    if(G.oneOpen.seatId===view.youSeatId){
+      box.innerHTML='<div class="oneopen"><p>你只換 1 張，觸發 <b>One Open</b>：明牌全枱都見到。<br>留低佢繼續，定棄掉再抽一張暗牌？</p>'
+        +cardHTML(G.oneOpen.card,"big")
+        +'<div class="btnrow"><button class="act-btn" type="button" data-act="open-keep">留低明牌 '
+        +cardName(G.oneOpen.card)+'</button>'
+        +'<button class="act-btn call" type="button" data-act="open-replace">棄掉，抽暗牌</button></div></div>';
+    }else{
+      box.innerHTML='<div class="waiting-line">等 '+esc(playerName(view,G.oneOpen.seatId))
+        +" 決定 One Open 明牌 "+cardName(G.oneOpen.card)+" 留定棄…</div>";
+    }
+    return;
+  }
+  var myTurn=me&&G.turnSeatId===view.youSeatId;
+  if(G.stage==="draw"||G.stage==="draw2"){
+    if(!myTurn){
+      box.innerHTML='<div class="waiting-line">'
+        +(me&&me.folded?"你已經棄牌，睇住佢哋換牌。":"等其他人換牌…")+"</div>";
+      return;
+    }
+    var selCount=Object.keys(LOCAL.selected).filter(function(k){return LOCAL.selected[k];}).length;
+    var phase=G.stage==="draw2"?"Turn 後換牌":"Flop 後換牌";
+    var msg=selCount===0
+      ?phase+"：㩒低你想棄掉嘅牌（0 至 "+view.locked.maxDraw+" 張），再㩒確認。<br>只換 <b>1 張</b>會觸發 One Open 明牌規則！"
+      :phase+"：你揀咗棄掉 <b>"+selCount+" 張</b>（上限 "+view.locked.maxDraw+" 張）"
+        +(selCount===1?" — 換 1 張會先派一張明牌俾你揀留唔留！":"")+"。";
+    box.innerHTML='<div class="draw-actions"><p>'+msg+'</p><div class="btnrow">'
+      +'<button class="act-btn fold" type="button" data-act="draw-pat">唔換牌<small>Stand Pat</small></button>'
+      +'<button class="act-btn raise" type="button" data-act="draw-confirm" '+(selCount===0?"disabled":"")
+      +">確認換 "+selCount+" 張<small>Draw</small></button></div></div>";
+    return;
+  }
+  if(!myTurn||!me||me.folded||me.allIn){
+    box.innerHTML='<div class="waiting-line">'
+      +(me&&me.folded?"你已經棄牌，睇住佢哋打埋呢局。"
+        :me&&me.allIn?"你已經 All-in，等開牌…"
+        :!me?"你等下一局加入，先睇住呢局。"
+        :"對手思考中…")+"</div>";
+    return;
+  }
+  var callAmt=G.currentBet-me.bet;
+  var maxTo=Math.min(me.bet+me.stack,G.currentBet+G.pot+Math.max(0,callAmt));
+  var minTo=Math.min(G.currentBet+G.minRaise,me.bet+me.stack);
+  var canRaise=maxTo>G.currentBet&&me.stack>callAmt;
+  var raiseKey=view.handNo+"|"+G.stage+"|"+G.currentBet+"|"+me.bet;
+  if(LOCAL.raiseKey!==raiseKey){LOCAL.raiseKey=raiseKey;LOCAL.raiseValue=minTo;}
+  var raiseVal=Math.max(minTo,Math.min(maxTo,LOCAL.raiseValue||minTo));
+  var html='<div class="btnrow">';
+  if(callAmt>0)html+='<button class="act-btn fold" type="button" data-act="fold">棄牌<small>Fold</small></button>';
+  if(callAmt<=0)html+='<button class="act-btn" type="button" data-act="check">過牌<small>Check</small></button>';
+  else{
+    var callPay=Math.min(callAmt,me.stack);
+    html+='<button class="act-btn call" type="button" data-act="call">跟注 '+fmt(callPay)
+      +"<small>Call"+(callPay>=me.stack?"（All-in）":"")+"</small></button>";
+  }
+  if(canRaise){
+    var isBet=G.currentBet===0;
+    html+='<button class="act-btn raise" type="button" data-act="raise-confirm">'
+      +(isBet?"落注 ":"加注到 ")+'<span id="raiseAmtLabel">'+fmt(raiseVal)+"</span>"
+      +"<small>"+(isBet?"Bet":"Raise")+" · Pot-Limit 上限 "+fmt(maxTo)+"</small></button>";
+  }
+  html+="</div>";
+  if(canRaise){
+    html+='<div class="raisebox"><div class="rlabels"><span>最少 '+fmt(minTo)+'</span>'
+      +'<span class="ramt" id="raiseAmtBig">'+fmt(raiseVal)+'</span>'
+      +"<span>Pot-Limit 最多 "+fmt(maxTo)+"</span></div>"
+      +'<input type="range" id="raiseSlider" min="'+minTo+'" max="'+maxTo+'" step="10" value="'+raiseVal+'" aria-label="加注金額">'
+      +'<div class="quickrow"><button type="button" data-quick="min">最少</button>'
+      +'<button type="button" data-quick="half">半池</button>'
+      +'<button type="button" data-quick="pot">滿池 Pot</button>'
+      +'<button type="button" data-quick="max">最大 / All-in</button></div></div>';
+  }
+  box.innerHTML=html;
+  var slider=$("raiseSlider");
+  if(slider)slider.addEventListener("input",function(){
+    LOCAL.raiseValue=+slider.value;
+    var a=$("raiseAmtLabel"),b=$("raiseAmtBig");
+    if(a)a.textContent=fmt(+slider.value);
+    if(b)b.textContent=fmt(+slider.value);
+  });
+}
+function renderGame(view){
+  var panel=$("gamePanel");
+  if(view.phase!=="game"||!view.game){
+    panel.hidden=true;
+    $("log").innerHTML=view.log.map(function(m){return "<li>"+esc(m)+"</li>";}).join("");
+    return;
+  }
+  panel.hidden=false;
+  var G=view.game,me=myPlayer(view);
+  var drawKey=view.handNo+"|"+G.stage+"|"+(G.turnSeatId||"");
+  if(LOCAL.drawKey!==drawKey){LOCAL.drawKey=drawKey;LOCAL.selected={};}
+  var others;
+  if(me){
+    var mi=G.players.indexOf(me);
+    others=G.players.slice(mi+1).concat(G.players.slice(0,mi));
+  }else others=G.players.slice();
+  var boardHTML="";
+  for(var i=0;i<5;i++){
+    if(G.board[i])boardHTML+=cardHTML(G.board[i],"");
+    else if(view.locked&&view.locked.preDeal&&G.board.length>=3&&i>=G.board.length
+      &&(i-G.board.length)<G.reservedCount)
+      boardHTML+='<div class="card back" aria-label="已 pre-deal，暗牌放埋一邊" title="已 Pre-deal，放埋一邊"></div>';
+    else boardHTML+='<div class="slot"></div>';
+  }
+  var inDraw=me&&(G.stage==="draw"||G.stage==="draw2")&&G.turnSeatId===view.youSeatId&&!G.oneOpen;
+  var myZone="";
+  if(me){
+    var handHTML=me.hand.map(function(c,idx){
+      var sel=LOCAL.selected[idx];
+      var inner=(c.open?'<span class="openlab">明牌</span>':"")
+        +'<span class="r">'+rl(c.r)+'</span><span class="s">'+SUITS[c.s]+"</span>"
+        +(sel?'<span class="discardlab">棄掉</span>':"");
+      var cls="card big"+(RED[c.s]?" red":"")+(sel?" selected":"")+(c.open?" open-card":"");
+      if(inDraw)return '<button type="button" class="'+cls+'" data-card="'+idx+'" aria-pressed="'+!!sel
+        +'" aria-label="'+cardName(c)+(sel?"，已揀棄掉":"")+'">'+inner+"</button>";
+      return '<div class="'+cls+'">'+inner+"</div>";
+    }).join("");
+    var hint="";
+    if(me.hand.length===5&&!me.hand[0].back&&!me.folded){
+      hint="你嘅 <b>Draw 牌</b>："+evalName(eval5(me.hand));
+      var oEv=bestOmaha(me.hand,G.board);
+      hint+=oEv?"<br>你嘅 <b>Omaha 牌</b>（2 底 + 3 公共）："+evalName(oEv)
+        :"<br>Omaha 一半要等 Flop 開出先計到。";
+    }else if(me.folded)hint="你已棄牌，呢局冇你份。";
+    var tags="";
+    if(G.dealerSeatId===view.youSeatId)tags+='<span class="dbtn" title="莊家 Dealer">D</span>';
+    if(G.sbSeatId===view.youSeatId&&G.stage!=="over")tags+='<span class="blindtag">SB 小盲</span>';
+    if(G.bbSeatId===view.youSeatId&&G.stage!=="over")tags+='<span class="blindtag">BB 大盲</span>';
+    myZone='<div class="player-zone'+(G.turnSeatId===view.youSeatId&&G.stage!=="showdown"&&G.stage!=="over"?" turn":"")
+      +(me.folded?" folded":"")+'">'
+      +'<div class="player-head"><span>你（'+esc(me.name)+"）</span>"+tags
+      +'<span class="stack">籌碼 '+fmt(me.stack)+"</span>"
+      +(me.bet>0?'<span class="betbadge'+(me.allIn?" allin":"")+'">注 '+fmt(me.bet)+(me.allIn?" All-in":"")+"</span>":"")
+      +(me.drawCount!==null?'<span class="drawbadge">'+(me.drawCount===0?"Flop後唔換":"Flop後換 "+me.drawCount+" 張")+"</span>":"")
+      +(me.drawCount2!==null&&me.drawCount2!==undefined?'<span class="drawbadge">'+(me.drawCount2===0?"Turn後唔換":"Turn後換 "+me.drawCount2+" 張")+"</span>":"")
+      +'</div><div class="hand">'+handHTML+"</div>"
+      +'<div class="hint">'+hint+"</div>"
+      +'<div class="topup-box" style="border-top-color:rgba(255,255,255,.25)">'+topupHTML(true)+"</div></div>";
+  }else{
+    var myHuman=null;
+    view.humans.forEach(function(h){if(h.seatId===view.youSeatId)myHuman=h;});
+    myZone='<div class="player-zone"><div class="player-head"><span>你（'+esc(NET.myName)
+      +"）等下一局加入</span>"
+      +(myHuman?'<span class="stack">籌碼 '+fmt(myHuman.stack)+"</span>":"")
+      +'</div><div class="hint">呢局進行中，你下一局會自動入座。</div>'
+      +'<div class="topup-box" style="border-top-color:rgba(255,255,255,.25)">'+topupHTML(true)+"</div></div>";
+  }
+  $("table").innerHTML=
+    '<div class="seats seats-'+Math.max(1,others.length)+'">'
+    +others.map(function(pl){return seatHTML(view,pl);}).join("")+"</div>"
+    +'<div class="center"><div class="stage-line">'
+    +(STAGE_NAME[G.stage]?STAGE_NAME[G.stage][0]:"")
+    +(STAGE_NAME[G.stage]&&STAGE_NAME[G.stage][1]?'<span class="en">'+STAGE_NAME[G.stage][1]+"</span>":"")
+    +'</div><div class="potline">池 Pot <b>'+fmt(G.pot)+"</b>"
+    +(G.currentBet>0?" · 而家注額 "+fmt(G.currentBet):"")+"</div>"
+    +'<div class="board">'+boardHTML+"</div>"
+    +'<div class="board-label">公 共 牌 BOARD · 本局：'+esc(settingsSummary(view.locked))+"</div></div>"
+    +myZone;
+  $("banner").innerHTML=bannerText(view);
+  renderResult(view);
+  renderActions(view);
+  $("log").innerHTML=view.log.map(function(m){return "<li>"+esc(m)+"</li>";}).join("");
+}
+function handleView(view){
+  NET.view=view;
+  NET.joined=true;
+  clearTimeout(NET.joinTimer);
+  clearTimeout(NET.createTimer);
+  setEntryConnecting(false);
+  hideEntryRetry();
+  $("disconnectPanel").hidden=true;
+  setConn(view.isHost
+    ?"你係房主 · 房號 "+view.roomCode+(NET.lineStatus?"（"+NET.lineStatus+"）":"")
+    :"已連接房主 · 房號 "+view.roomCode
+      +(NET.lineStatus?"（"+NET.lineStatus+"）":""),"on");
+  renderRoom(view);
+  renderGame(view);
+}
+function showDisconnect(text,canReconnect){
+  if(!canReconnect)stopVoiceLocal(false);
+  $("disconnectTitle").textContent=canReconnect?"同房主斷線":"房主已離開";
+  $("disconnectText").textContent=text;
+  $("reconnectBtn").hidden=!canReconnect;
+  $("disconnectPanel").hidden=false;
+  setConn(canReconnect?"已斷線":"房間已結束","warn");
+}
+
+
+/* ---------- 文字聊天 + 語音（WebRTC 音頻 mesh，最多 5 位真人） ----------
+   文字經現有連線去房主再同步俾所有真人；語音係真人之間直接 WebRTC，
+   信令經現有連線由房主轉發。
+   唔㩒「加入語音」唔會請求咪權限；冇權限只會出提示，唔影響遊戲同文字聊天。 */
+function renderChat(view){
+  var chat=view.chat||[];
+  var sig=chat.length?chat[chat.length-1].id+":"+chat.length:"empty";
+  if(sig===LOCAL.chatSig)return;
+  LOCAL.chatSig=sig;
+  var list=$("chatList");
+  if(!list)return;
+  list.innerHTML=chat.length?chat.map(function(m){
+    return '<li'+(m.seatId===view.youSeatId?' class="mine"':"")
+      +'><span class="chat-name">'+esc(m.name)+'：</span>'+esc(m.text)+"</li>";
+  }).join(""):'<li class="chat-empty">未有訊息，打句嘢同朋友傾吓啦。</li>';
+  list.scrollTop=list.scrollHeight;
+}
+var VOICE={on:false,muted:false,joining:false,stream:null,peers:{},
+  audioCtx:null,myAnalyser:null,levelTimer:null,levels:{}};
+function voiceStatus(text,isError){
+  var el=$("voiceStatus");
+  if(!el)return;
+  el.textContent=text||"";
+  el.className="voice-status"+(isError?" err":"");
+}
+function mySeatId(){return NET.view?NET.view.youSeatId:null;}
+function sendVoiceSignal(to,data){
+  if(NET.role==="host"){
+    var conn=NET.conns[to];
+    if(conn&&conn.open){
+      try{conn.send({type:"voiceSignal",from:"host",data:data});}catch(e){}
+    }
+  }else if(NET.role==="guest"&&NET.hostConn&&NET.hostConn.open){
+    try{NET.hostConn.send({type:"voiceSignal",to:to,data:data});}catch(e){}
+  }
+}
+function ensureAudioCtx(){
+  if(VOICE.audioCtx){
+    if(VOICE.audioCtx.resume)VOICE.audioCtx.resume().catch(function(){});
+    return VOICE.audioCtx;
+  }
+  var AC=typeof AudioContext!=="undefined"?AudioContext
+    :(typeof webkitAudioContext!=="undefined"?webkitAudioContext:null);
+  if(!AC)return null;
+  try{VOICE.audioCtx=new AC();}catch(e){return null;}
+  if(VOICE.audioCtx.resume)VOICE.audioCtx.resume().catch(function(){});
+  return VOICE.audioCtx;
+}
+function makeAnalyser(stream){
+  var ctx=ensureAudioCtx();
+  if(!ctx||!ctx.createMediaStreamSource||!ctx.createAnalyser)return null;
+  try{
+    var source=ctx.createMediaStreamSource(stream);
+    var analyser=ctx.createAnalyser();
+    analyser.fftSize=512;
+    source.connect(analyser);
+    return analyser;
+  }catch(e){return null;}
+}
+function analyserLevel(analyser){
+  if(!analyser||!analyser.getByteTimeDomainData)return 0;
+  var data=new Uint8Array(analyser.frequencyBinCount||256);
+  analyser.getByteTimeDomainData(data);
+  var sum=0;
+  for(var i=0;i<data.length;i++){
+    var v=(data[i]-128)/128;
+    sum+=v*v;
+  }
+  return Math.sqrt(sum/data.length);
+}
+function updateSpeakingChips(){
+  var chips=document.querySelectorAll("[data-voice-chip]");
+  chips.forEach(function(chip){
+    var seatId=chip.getAttribute("data-voice-chip");
+    var speaking=(VOICE.levels[seatId]||0)>0.025;
+    if(chip.classList)chip.classList.toggle("speaking",speaking);
+  });
+}
+function startLevelMeter(){
+  stopLevelMeter();
+  VOICE.levelTimer=setInterval(function(){
+    if(!VOICE.on)return;
+    var me=mySeatId();
+    if(me)VOICE.levels[me]=VOICE.muted?0:analyserLevel(VOICE.myAnalyser);
+    Object.keys(VOICE.peers).forEach(function(seatId){
+      VOICE.levels[seatId]=analyserLevel(VOICE.peers[seatId].analyser);
+    });
+    updateSpeakingChips();
+  },150);
+}
+function stopLevelMeter(){
+  if(VOICE.levelTimer)clearInterval(VOICE.levelTimer);
+  VOICE.levelTimer=null;
+  VOICE.levels={};
+}
+function closeVoicePeer(seatId){
+  var entry=VOICE.peers[seatId];
+  if(!entry)return;
+  delete VOICE.peers[seatId];
+  delete VOICE.levels[seatId];
+  try{entry.pc.close();}catch(e){}
+  if(entry.audioEl){
+    try{entry.audioEl.pause();}catch(e){}
+    entry.audioEl.srcObject=null;
+    if(entry.audioEl.remove)entry.audioEl.remove();
+  }
+}
+function createVoicePeer(seatId){
+  if(VOICE.peers[seatId])return VOICE.peers[seatId];
+  var pc=newPeerConnection();
+  var entry={pc:pc,audioEl:null,analyser:null,iceQueue:[],remoteSet:false};
+  VOICE.peers[seatId]=entry;
+  if(VOICE.stream){
+    VOICE.stream.getTracks().forEach(function(track){
+      try{pc.addTrack(track,VOICE.stream);}catch(e){}
+    });
+  }
+  pc.onicecandidate=function(ev){
+    if(ev.candidate)
+      sendVoiceSignal(seatId,{kind:"ice",
+        cand:ev.candidate.toJSON?ev.candidate.toJSON():ev.candidate});
+  };
+  pc.ontrack=function(ev){
+    var stream=ev.streams&&ev.streams[0];
+    if(!stream)return;
+    if(!entry.audioEl){
+      entry.audioEl=document.createElement("audio");
+      entry.audioEl.autoplay=true;
+      entry.audioEl.playsInline=true;
+      entry.audioEl.style.display="none";
+      document.body.appendChild(entry.audioEl);
+    }
+    entry.audioEl.srcObject=stream;
+    var playPromise=entry.audioEl.play&&entry.audioEl.play();
+    if(playPromise&&playPromise.catch){
+      playPromise.catch(function(){
+        voiceStatus("瀏覽器擋住自動播放語音，㩒一下畫面任何位置再試。",true);
+      });
+    }
+    entry.analyser=makeAnalyser(stream);
+  };
+  pc.onconnectionstatechange=function(){
+    if(pc.connectionState==="failed"||pc.connectionState==="closed"){
+      var stillIn=NET.view&&(NET.view.voice||[]).some(function(m){
+        return m.seatId===seatId;
+      });
+      if(!stillIn)closeVoicePeer(seatId);
+    }
+  };
+  return entry;
+}
+function flushVoiceIce(entry){
+  entry.iceQueue.forEach(function(cand){
+    entry.pc.addIceCandidate(cand).catch(function(){});
+  });
+  entry.iceQueue=[];
+}
+function offerVoiceTo(seatId){
+  var entry=createVoicePeer(seatId);
+  entry.pc.createOffer().then(function(offer){
+    return entry.pc.setLocalDescription(offer);
+  }).then(function(){
+    sendVoiceSignal(seatId,{kind:"offer",
+      sdp:{type:entry.pc.localDescription.type,sdp:entry.pc.localDescription.sdp}});
+  }).catch(function(){});
+}
+var Voice={
+  handleSignal:function(from,data){
+    if(!VOICE.on||!from||!data||from===mySeatId())return;
+    if(data.kind==="offer"&&data.sdp){
+      var existing=VOICE.peers[from];
+      if(existing&&existing.pc.signalingState==="have-local-offer"){
+        /* 兩邊同時 offer：seatId 細嗰邊禮讓 rollback，另一邊忽略 */
+        if(String(mySeatId())>String(from))return;
+        existing.pc.setLocalDescription({type:"rollback"}).catch(function(){})
+          .then(function(){Voice.handleSignal(from,data);});
+        return;
+      }
+      var entry=createVoicePeer(from);
+      entry.pc.setRemoteDescription(data.sdp).then(function(){
+        entry.remoteSet=true;
+        flushVoiceIce(entry);
+        return entry.pc.createAnswer();
+      }).then(function(answer){
+        return entry.pc.setLocalDescription(answer);
+      }).then(function(){
+        sendVoiceSignal(from,{kind:"answer",
+          sdp:{type:entry.pc.localDescription.type,sdp:entry.pc.localDescription.sdp}});
+      }).catch(function(){});
+    }else if(data.kind==="answer"&&data.sdp){
+      var ansEntry=VOICE.peers[from];
+      if(!ansEntry)return;
+      ansEntry.pc.setRemoteDescription(data.sdp).then(function(){
+        ansEntry.remoteSet=true;
+        flushVoiceIce(ansEntry);
+      }).catch(function(){});
+    }else if(data.kind==="ice"&&data.cand){
+      var iceEntry=createVoicePeer(from);
+      if(iceEntry.remoteSet)
+        iceEntry.pc.addIceCandidate(data.cand).catch(function(){});
+      else
+        iceEntry.iceQueue.push(data.cand);
+    }
+  }
+};
+function renderVoice(view){
+  var members=view.voice||[];
+  var sig=JSON.stringify([members,VOICE.on,VOICE.muted,VOICE.joining]);
+  if(sig!==LOCAL.voiceSig){
+    LOCAL.voiceSig=sig;
+    var box=$("voiceMembers");
+    if(box){
+      box.innerHTML=members.length?members.map(function(m){
+        return '<span class="voice-chip" data-voice-chip="'+esc(m.seatId)+'">'
+          +'<span class="vdot"></span>'+esc(m.name)
+          +(m.seatId===view.youSeatId?"（你）":"")
+          +(m.muted?'<span class="muted-tag">靜音</span>':"")
+          +"</span>";
+      }).join(""):'<span class="muted">未有人加入語音</span>';
+    }
+    var joinBtn=$("joinVoiceBtn"),muteBtn=$("muteVoiceBtn"),leaveBtn=$("leaveVoiceBtn");
+    if(joinBtn){joinBtn.hidden=VOICE.on;joinBtn.disabled=VOICE.joining;}
+    if(muteBtn){muteBtn.hidden=!VOICE.on;muteBtn.textContent=VOICE.muted?"取消靜音":"靜音";}
+    if(leaveBtn)leaveBtn.hidden=!VOICE.on;
+    if(VOICE.on&&!VOICE.joining)
+      voiceStatus(VOICE.muted?"你而家靜音中，朋友聽唔到你。":"語音連接中，綠點即係講緊嘢。");
+  }
+  /* 清走已經離開語音房嘅 peer */
+  if(VOICE.on){
+    var memberIds={};
+    members.forEach(function(m){memberIds[m.seatId]=true;});
+    Object.keys(VOICE.peers).forEach(function(seatId){
+      if(!memberIds[seatId])closeVoicePeer(seatId);
+    });
+  }
+}
+function joinVoice(){
+  if(VOICE.on||VOICE.joining)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    voiceStatus("呢個瀏覽器唔支援咪高峰語音（要用 Safari／Chrome 開公開連結）。"
+      +"文字聊天照用，遊戲唔受影響。",true);
+    return;
+  }
+  VOICE.joining=true;
+  if(NET.view)renderVoice(NET.view);
+  voiceStatus("請求咪高峰權限中…");
+  var existingMembers=NET.view?(NET.view.voice||[]).map(function(m){return m.seatId;}):[];
+  navigator.mediaDevices.getUserMedia({
+    audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
+    video:false
+  }).then(function(stream){
+    VOICE.joining=false;
+    VOICE.stream=stream;
+    VOICE.on=true;
+    VOICE.muted=false;
+    VOICE.myAnalyser=makeAnalyser(stream);
+    sendIntent({type:"voice",on:true,muted:false});
+    /* 新加入嗰個主動 offer 俾已經喺語音房嘅人，避免兩邊同時 offer */
+    existingMembers.forEach(function(seatId){
+      if(seatId!==mySeatId())offerVoiceTo(seatId);
+    });
+    startLevelMeter();
+    if(NET.view)renderVoice(NET.view);
+    voiceStatus("語音連接中，綠點即係講緊嘢。");
+  }).catch(function(err){
+    VOICE.joining=false;
+    if(NET.view)renderVoice(NET.view);
+    var name=err&&err.name?err.name:"";
+    if(name==="NotAllowedError"||name==="SecurityError"){
+      voiceStatus("冇俾咪高峰權限，所以入唔到語音。去瀏覽器／App 設定開返呢頁嘅咪權限再試；"
+        +"文字聊天照用，遊戲唔受影響。",true);
+    }else if(name==="NotFoundError"||name==="OverconstrainedError"){
+      voiceStatus("搵唔到咪高峰裝置，入唔到語音。文字聊天照用，遊戲唔受影響。",true);
+    }else{
+      voiceStatus("開唔到咪高峰（"+(name||"未知錯誤")+"），入唔到語音。"
+        +"文字聊天照用，遊戲唔受影響。",true);
+    }
+  });
+}
+function stopVoiceLocal(notify){
+  if(notify&&VOICE.on)sendIntent({type:"voice",on:false});
+  Object.keys(VOICE.peers).forEach(closeVoicePeer);
+  if(VOICE.stream){
+    VOICE.stream.getTracks().forEach(function(track){
+      try{track.stop();}catch(e){}
+    });
+    VOICE.stream=null;
+  }
+  VOICE.on=false;
+  VOICE.muted=false;
+  VOICE.joining=false;
+  VOICE.myAnalyser=null;
+  stopLevelMeter();
+}
+function leaveVoice(){
+  stopVoiceLocal(true);
+  if(NET.view)renderVoice(NET.view);
+  voiceStatus("已離開語音，㩒「加入語音」可以再入返。");
+}
+function toggleMute(){
+  if(!VOICE.on||!VOICE.stream)return;
+  VOICE.muted=!VOICE.muted;
+  VOICE.stream.getAudioTracks().forEach(function(track){
+    track.enabled=!VOICE.muted;
+  });
+  sendIntent({type:"voice",on:true,muted:VOICE.muted});
+  if(NET.view)renderVoice(NET.view);
+  voiceStatus(VOICE.muted?"你而家靜音中，朋友聽唔到你。":"已取消靜音，朋友聽到你。");
+}
+
+/* ---------- 連接層：自己寫嘅 WebRTC（唔靠 CDN library） ----------
+   呢版放 GitHub Pages，朋友撳邀請連結（?room=房號）就自動入房，
+   唔使 copy 邀請碼。自動牽線同時試多條免費線路，邊條通就用邊條：
+   1) PeerJS 主 broker（0.peerjs.com，公開 PeerServer，自己講協議）
+   2) 公共 MQTT broker over WSS 備用信令（EMQX／HiveMQ／Eclipse，
+      自己寫嘅輕量 MQTT 3.1.1 client，唔靠 CDN library）
+   用戶實測過單一線路會俾網絡／防火牆擋住，所以多線路並行：
+   房主喺每條通嘅線路註冊房號，朋友經每條線路同時搵房主，
+   第一條開通嘅 data channel 勝出，其餘即刻閂走。
+   牽線只交換 SDP/ICE，遊戲資料瀏覽器之間 DTLS 加密直連；
+   直連唔通（例如對稱 NAT／公司網絡）先經免費 TURN 中繼，
+   中繼只轉發加密流量，睇唔到內容。
+   3) 手動連接（最後後備，零伺服器）：房主產生邀請碼（入面係
+      WebRTC offer），朋友貼上產生回覆碼（answer），房主貼返就連到。
+   三條路都產生同一種 RTCConn，遊戲／聊天／語音邏輯完全共用。
+   每個階段都有 timeout，全部唔通就出清楚錯誤加「重試」同
+   「改用手動連接」掣，唔會無限 kick 住。 */
+/* STUN 幫瀏覽器搵自己嘅公開地址；TURN（Open Relay Project 免費
+   公共中繼）係直連唔通時嘅後備，UDP／TCP／TLS 443 都有，
+   連深層封包檢查嘅網絡都有機會穿得過。 */
+var ICE_SERVERS=[
+  {urls:"stun:0.peerjs.com:3478"},
+  {urls:"stun:stun.l.google.com:19302"},
+  {urls:"stun:stun1.l.google.com:19302"},
+  {urls:"stun:stun.cloudflare.com:3478"},
+  {urls:"turn:openrelay.metered.ca:80",
+   username:"openrelayproject",credential:"openrelayproject"},
+  {urls:"turn:openrelay.metered.ca:443",
+   username:"openrelayproject",credential:"openrelayproject"},
+  {urls:"turn:openrelay.metered.ca:443?transport=tcp",
+   username:"openrelayproject",credential:"openrelayproject"},
+  {urls:"turns:openrelay.metered.ca:443?transport=tcp",
+   username:"openrelayproject",credential:"openrelayproject"}
+];
+var BROKERS=[
+  {name:"PeerJS",kind:"peer",url:"wss://0.peerjs.com/peerjs?key=peerjs"},
+  {name:"EMQX",kind:"mqtt",url:"wss://broker.emqx.io:8084/mqtt"},
+  {name:"HiveMQ",kind:"mqtt",url:"wss://broker.hivemq.com:8884/mqtt"},
+  {name:"Eclipse",kind:"mqtt",url:"wss://mqtt.eclipseprojects.io:443/mqtt"}
+];
+function makeBrokerClient(broker,myId,handlers,token){
+  return broker.kind==="mqtt"
+    ?new MqttBrokerClient(broker,myId,handlers,token)
+    :new BrokerClient(broker,myId,handlers,token);
+}
+function generateCode(){
+  var alphabet="ABCDEFGHJKMNPQRSTUVWXYZ23456789",code="";
+  for(var i=0;i<6;i++)code+=alphabet[Math.floor(Math.random()*alphabet.length)];
+  return code;
+}
+function normalizeCode(code){
+  return String(code||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
+}
+function randomId(n){
+  var alphabet="abcdefghijklmnopqrstuvwxyz0123456789",out="";
+  for(var i=0;i<n;i++)out+=alphabet[Math.floor(Math.random()*alphabet.length)];
+  return out;
+}
+function readName(){
+  var name=sanitizeName($("nameInput").value);
+  if(!$("nameInput").value.trim()){
+    entryError("先入你嘅名，朋友先知邊個係邊個。");
+    $("nameInput").focus();
+    return null;
+  }
+  NET.myName=name;
+  return name;
+}
+function isAttempt(attempt){return attempt===NET.attemptSeq;}
+function newPeerConnection(){
+  if(typeof RTCPeerConnection==="undefined")
+    throw new Error("no-webrtc");
+  return new RTCPeerConnection({iceServers:ICE_SERVERS});
+}
+function webRtcSupported(){
+  return typeof RTCPeerConnection!=="undefined";
+}
+
+/* ---------- RTCConn：統一連接物件（自動／手動共用） ----------
+   介面同舊 PeerJS DataConnection 一樣：peer / open / send / close / on，
+   所以房主／客人／聊天／語音邏輯唔使改。訊息係 JSON，大訊息自動分片，
+   避免 Safari data channel 單訊息大小上限。 */
+function RTCConn(peerId){
+  this.peer=peerId;
+  this.open=false;
+  this.closed=false;
+  this.pc=null;
+  this.dc=null;
+  this.sendSignal=null;      /* 自動牽線先有：將 ICE/answer 經 broker 送出 */
+  this.iceQueue=[];
+  this.remoteSet=false;
+  this.handlers={data:[],close:[],error:[],open:[]};
+  this.chunkBuf={};
+  this.chunkSeq=0;
+}
+RTCConn.prototype.on=function(ev,cb){
+  if(this.handlers[ev])this.handlers[ev].push(cb);
+  if(ev==="open"&&this.open)cb();
+  return this;
+};
+RTCConn.prototype.emit=function(ev,arg){
+  var list=(this.handlers[ev]||[]).slice();
+  for(var i=0;i<list.length;i++){
+    try{list[i](arg);}catch(e){/* 單一 handler 出錯唔好拖垮連接 */}
+  }
+};
+RTCConn.prototype.setup=function(pc,dc){
+  var self=this;
+  this.pc=pc;
+  pc.onicecandidate=function(ev){
+    if(ev.candidate&&self.sendSignal)
+      self.sendSignal({kind:"ice",
+        cand:ev.candidate.toJSON?ev.candidate.toJSON():ev.candidate});
+  };
+  pc.onconnectionstatechange=function(){
+    if(pc.connectionState==="failed")self.fail("ice-failed");
+    else if(pc.connectionState==="closed")self.fail("closed");
+  };
+  if(dc)this.attachChannel(dc);
+  else pc.ondatachannel=function(ev){self.attachChannel(ev.channel);};
+};
+RTCConn.prototype.attachChannel=function(dc){
+  var self=this;
+  this.dc=dc;
+  dc.onopen=function(){
+    if(self.closed)return;
+    self.open=true;
+    self.emit("open");
+  };
+  dc.onmessage=function(ev){self.receiveRaw(ev.data);};
+  dc.onclose=function(){self.fail("channel-closed");};
+  dc.onerror=function(){self.emit("error",new Error("channel-error"));};
+};
+RTCConn.prototype.receiveRaw=function(raw){
+  var msg;
+  try{msg=JSON.parse(raw);}catch(e){return;}
+  if(msg&&msg.__dmChunk){
+    var buf=this.chunkBuf[msg.__dmChunk];
+    if(!buf){buf={parts:[],got:0,n:msg.n};this.chunkBuf[msg.__dmChunk]=buf;}
+    if(buf.parts[msg.i]==null){buf.parts[msg.i]=msg.s;buf.got++;}
+    if(buf.got>=buf.n){
+      delete this.chunkBuf[msg.__dmChunk];
+      try{msg=JSON.parse(buf.parts.join(""));}catch(e){return;}
+      this.emit("data",msg);
+    }
+    return;
+  }
+  this.emit("data",msg);
+};
+RTCConn.prototype.send=function(obj){
+  if(!this.dc||this.dc.readyState!=="open")return;
+  var str=JSON.stringify(obj);
+  var LIMIT=12000;
+  if(str.length<=LIMIT){this.dc.send(str);return;}
+  var id="c"+(++this.chunkSeq)+"-"+randomId(6);
+  var n=Math.ceil(str.length/LIMIT);
+  for(var i=0;i<n;i++){
+    this.dc.send(JSON.stringify({__dmChunk:id,i:i,n:n,
+      s:str.slice(i*LIMIT,(i+1)*LIMIT)}));
+  }
+};
+RTCConn.prototype.addIce=function(cand){
+  if(!cand)return;
+  if(this.remoteSet&&this.pc)
+    this.pc.addIceCandidate(cand).catch(function(){});
+  else
+    this.iceQueue.push(cand);
+};
+RTCConn.prototype.flushIce=function(){
+  var self=this;
+  this.iceQueue.forEach(function(cand){
+    if(self.pc)self.pc.addIceCandidate(cand).catch(function(){});
+  });
+  this.iceQueue=[];
+};
+RTCConn.prototype.acceptOffer=function(sdp){
+  var self=this;
+  var pc=newPeerConnection();
+  this.setup(pc,null);
+  return pc.setRemoteDescription(sdp).then(function(){
+    self.remoteSet=true;
+    self.flushIce();
+    return pc.createAnswer();
+  }).then(function(answer){
+    return pc.setLocalDescription(answer);
+  }).then(function(){
+    if(self.sendSignal)
+      self.sendSignal({kind:"answer",
+        sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
+    return pc.localDescription;
+  });
+};
+RTCConn.prototype.fail=function(reason){
+  if(this.closed)return;
+  this.closed=true;
+  this.open=false;
+  this.failReason=reason||"closed";
+  try{if(this.dc)this.dc.close();}catch(e){}
+  try{if(this.pc)this.pc.close();}catch(e){}
+  this.emit("close");
+};
+RTCConn.prototype.close=function(){this.fail("local-close");};
+
+/* ---------- BrokerClient：PeerServer 牽線協議 ----------
+   websocket 連去 broker 註冊自己個 id；OFFER/ANSWER/CANDIDATE 經
+   broker 轉發俾對方，之後 data channel 直接 P2P。 */
+function BrokerClient(broker,myId,handlers,token){
+  this.broker=broker;
+  this.myId=myId;
+  this.handlers=handlers||{};
+  this.token=token||randomId(16);
+  this.ws=null;
+  this.opened=false;
+  this.closed=false;
+  this.conns={};             /* connectionId -> RTCConn */
+  this.heartbeatTimer=null;
+  this.openTimer=null;
+}
+BrokerClient.prototype.connect=function(){
+  var self=this;
+  if(typeof WebSocket==="undefined"){
+    this.failOpen("no-websocket");
+    return;
+  }
+  var url=this.broker.url+"&id="+encodeURIComponent(this.myId)
+    +"&token="+encodeURIComponent(this.token)+"&version=drawmaha2";
+  var ws;
+  try{ws=new WebSocket(url);}
+  catch(e){this.failOpen("websocket-error");return;}
+  this.ws=ws;
+  this.openTimer=setTimeout(function(){
+    if(!self.opened&&!self.closed){
+      self.failOpen("冇回應");
+      try{ws.close();}catch(e){}
+    }
+  },TIMEOUTS.brokerOpen);
+  ws.onmessage=function(ev){
+    var msg;
+    try{msg=JSON.parse(ev.data);}catch(e){return;}
+    self.handleServerMessage(msg);
+  };
+  ws.onclose=function(){
+    clearTimeout(self.openTimer);
+    clearInterval(self.heartbeatTimer);
+    if(self.closed)return;
+    self.closed=true;
+    var wasOpen=self.opened;
+    self.opened=false;
+    if(!wasOpen&&self.handlers.onOpenFail)self.handlers.onOpenFail("連接被關閉");
+    if(self.handlers.onClose)self.handlers.onClose(wasOpen);
+    /* broker 斷咗，未開通嘅連接當失敗；已開通嘅 P2P 連接唔受影響 */
+    Object.keys(self.conns).forEach(function(cid){
+      var conn=self.conns[cid];
+      if(conn&&!conn.open)conn.fail("broker-closed");
+    });
+  };
+  ws.onerror=function(){/* onclose 會跟住處理 */};
+};
+BrokerClient.prototype.failOpen=function(reason){
+  if(this.closed)return;
+  this.closed=true;
+  clearTimeout(this.openTimer);
+  clearInterval(this.heartbeatTimer);
+  if(this.handlers.onOpenFail)this.handlers.onOpenFail(reason);
+  if(this.handlers.onClose)this.handlers.onClose(false);
+};
+BrokerClient.prototype.sendRaw=function(obj){
+  if(this.ws&&this.ws.readyState===1){
+    try{this.ws.send(JSON.stringify(obj));}catch(e){}
+  }
+};
+BrokerClient.prototype.handleServerMessage=function(msg){
+  if(!msg||!msg.type)return;
+  var self=this,payload=msg.payload||{};
+  switch(msg.type){
+    case "OPEN":
+      this.opened=true;
+      clearTimeout(this.openTimer);
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer=setInterval(function(){
+        self.sendRaw({type:"HEARTBEAT"});
+      },5000);
+      if(this.handlers.onOpen)this.handlers.onOpen();
+      break;
+    case "OFFER": {
+      var cid=payload.connectionId||randomId(10);
+      if(this.conns[cid])break;   /* 重複 offer（多線路／重試）唔好開多條 */
+      var conn=new RTCConn(msg.src);
+      this.conns[cid]=conn;
+      conn.on("close",function(){delete self.conns[cid];});
+      conn.sendSignal=function(sig){
+        if(sig.kind==="ice")
+          self.sendRaw({type:"CANDIDATE",dst:msg.src,
+            payload:{connectionId:cid,candidate:sig.cand}});
+        else if(sig.kind==="answer")
+          self.sendRaw({type:"ANSWER",dst:msg.src,
+            payload:{connectionId:cid,sdp:sig.sdp,type:"data"}});
+      };
+      if(this.handlers.onOffer)this.handlers.onOffer(conn);
+      conn.acceptOffer(payload.sdp).catch(function(){conn.fail("offer-error");});
+      break;
+    }
+    case "ANSWER": {
+      var ansConn=this.conns[payload.connectionId];
+      if(ansConn&&ansConn.pc&&payload.sdp&&!ansConn.remoteSet){
+        ansConn.pc.setRemoteDescription(payload.sdp).then(function(){
+          ansConn.remoteSet=true;
+          ansConn.flushIce();
+        }).catch(function(){ansConn.fail("answer-error");});
+      }
+      break;
+    }
+    case "CANDIDATE": {
+      var iceConn=this.conns[payload.connectionId];
+      if(iceConn)iceConn.addIce(payload.candidate);
+      break;
+    }
+    case "EXPIRE": {
+      var expConn=this.conns[payload.connectionId];
+      if(expConn)expConn.fail("expire");
+      if(this.handlers.onExpire)this.handlers.onExpire(payload.connectionId);
+      break;
+    }
+    case "ID-TAKEN":
+      if(this.handlers.onIdTaken)this.handlers.onIdTaken();
+      break;
+    case "ERROR":
+      if(!this.opened)this.failOpen(payload.msg||"伺服器錯誤");
+      break;
+    case "LEAVE":
+      /* 對方 broker 連接斷咗；已開通嘅 data channel 唔受影響，唔好誤殺 */
+      break;
+  }
+};
+BrokerClient.prototype.connectTo=function(dstId){
+  var self=this;
+  var conn=new RTCConn(dstId);
+  var cid="dm-"+randomId(12);
+  this.conns[cid]=conn;
+  conn.on("close",function(){delete self.conns[cid];});
+  conn.sendSignal=function(sig){
+    if(sig.kind==="ice")
+      self.sendRaw({type:"CANDIDATE",dst:dstId,
+        payload:{connectionId:cid,candidate:sig.cand}});
+  };
+  var pc=newPeerConnection();
+  var dc=pc.createDataChannel("drawmaha",{ordered:true});
+  conn.setup(pc,dc);
+  pc.createOffer().then(function(offer){
+    return pc.setLocalDescription(offer);
+  }).then(function(){
+    self.sendRaw({type:"OFFER",dst:dstId,payload:{
+      sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},
+      type:"data",connectionId:cid,label:"drawmaha",
+      reliable:true,serialization:"json",metadata:{}}});
+  }).catch(function(){conn.fail("offer-error");});
+  return conn;
+};
+BrokerClient.prototype.close=function(){
+  this.closed=true;
+  clearTimeout(this.openTimer);
+  clearInterval(this.heartbeatTimer);
+  if(this.ws){
+    this.ws.onmessage=null;this.ws.onclose=null;this.ws.onerror=null;
+    try{this.ws.close();}catch(e){}
+    this.ws=null;
+  }
+  this.opened=false;
+};
+
+/* ---------- MqttBrokerClient：公共 MQTT broker over WSS 備用信令 ----------
+   自己寫嘅輕量 MQTT 3.1.1 client（CONNECT／SUBSCRIBE／PUBLISH QoS0／
+   PINGREQ），唔靠 CDN library。介面同 BrokerClient 完全一樣，
+   所以房主／客人／probe 邏輯唔使分邊條線路。
+   每個 peer 訂閱自己嘅 inbox topic：drawmaha/v2/<peerId>/inbox，
+   OFFER／ANSWER／CANDIDATE 以 JSON publish 去對方 inbox。
+   公共 broker 係共享嘅：topic 入面有隨機房號／guest id，
+   入面只有 SDP／ICE，遊戲資料唔經 broker。 */
+function mqttEncodeLength(n){
+  var out=[];
+  do{
+    var b=n%128;
+    n=Math.floor(n/128);
+    if(n>0)b|=128;
+    out.push(b);
+  }while(n>0);
+  return out;
+}
+function mqttEncodeString(s){
+  var bytes=new TextEncoder().encode(String(s));
+  var out=[(bytes.length>>8)&255,bytes.length&255];
+  for(var i=0;i<bytes.length;i++)out.push(bytes[i]);
+  return out;
+}
+function mqttPacket(header,body){
+  var len=mqttEncodeLength(body.length);
+  var out=new Uint8Array(1+len.length+body.length);
+  out[0]=header;
+  out.set(len,1);
+  out.set(body,1+len.length);
+  return out;
+}
+function mqttTopicFor(peerId){return "drawmaha/v2/"+peerId+"/inbox";}
+function MqttBrokerClient(broker,myId,handlers,token){
+  this.broker=broker;
+  this.myId=myId;
+  this.handlers=handlers||{};
+  this.token=token||randomId(16);
+  this.ws=null;
+  this.opened=false;
+  this.closed=false;
+  this.conns={};
+  this.heartbeatTimer=null;
+  this.openTimer=null;
+  this.rxBuf=new Uint8Array(0);
+  this.packetSeq=0;
+}
+MqttBrokerClient.prototype.connect=function(){
+  var self=this;
+  if(typeof WebSocket==="undefined"){
+    this.failOpen("no-websocket");
+    return;
+  }
+  var ws;
+  try{ws=new WebSocket(this.broker.url,"mqtt");}
+  catch(e){this.failOpen("websocket-error");return;}
+  this.ws=ws;
+  ws.binaryType="arraybuffer";
+  this.openTimer=setTimeout(function(){
+    if(!self.opened&&!self.closed){
+      self.failOpen("冇回應");
+      try{ws.close();}catch(e){}
+    }
+  },TIMEOUTS.brokerOpen);
+  ws.onopen=function(){
+    /* CONNECT：MQTT 3.1.1、clean session、keepalive 60 秒 */
+    var body=mqttEncodeString("MQTT").concat([4,0x02,0,60],
+      mqttEncodeString("dm-"+randomId(16)));
+    self.sendBytes(mqttPacket(0x10,body));
+  };
+  ws.onmessage=function(ev){
+    var chunk;
+    if(ev.data&&typeof ev.data.byteLength==="number")
+      chunk=new Uint8Array(ev.data);
+    else if(ev.data&&ev.data.buffer)chunk=new Uint8Array(ev.data.buffer);
+    else return;
+    var merged=new Uint8Array(self.rxBuf.length+chunk.length);
+    merged.set(self.rxBuf,0);
+    merged.set(chunk,self.rxBuf.length);
+    self.rxBuf=merged;
+    self.drainPackets();
+  };
+  ws.onclose=function(){
+    clearTimeout(self.openTimer);
+    clearInterval(self.heartbeatTimer);
+    if(self.closed)return;
+    self.closed=true;
+    var wasOpen=self.opened;
+    self.opened=false;
+    if(!wasOpen&&self.handlers.onOpenFail)self.handlers.onOpenFail("連接被關閉");
+    if(self.handlers.onClose)self.handlers.onClose(wasOpen);
+    Object.keys(self.conns).forEach(function(cid){
+      var conn=self.conns[cid];
+      if(conn&&!conn.open)conn.fail("broker-closed");
+    });
+  };
+  ws.onerror=function(){/* onclose 會跟住處理 */};
+};
+MqttBrokerClient.prototype.sendBytes=function(bytes){
+  if(this.ws&&this.ws.readyState===1){
+    try{this.ws.send(bytes);}catch(e){}
+  }
+};
+MqttBrokerClient.prototype.drainPackets=function(){
+  for(;;){
+    var buf=this.rxBuf;
+    if(buf.length<2)return;
+    var pos=1,remaining=0,multiplier=1,digit;
+    do{
+      if(pos>=buf.length)return;          /* 長度欄未收齊，等下一包 */
+      digit=buf[pos++];
+      remaining+=(digit&127)*multiplier;
+      multiplier*=128;
+      if(multiplier>128*128*128*128){this.failOpen("協議錯誤");return;}
+    }while(digit&128);
+    if(buf.length<pos+remaining)return;   /* 內容未收齊，等下一包 */
+    var header=buf[0];
+    var body=buf.subarray(pos,pos+remaining);
+    this.rxBuf=buf.slice(pos+remaining);
+    this.handlePacket(header,body);
+    if(this.closed)return;
+  }
+};
+MqttBrokerClient.prototype.handlePacket=function(header,body){
+  var type=header>>4,self=this;
+  if(type===2){                            /* CONNACK */
+    if(body.length<2||body[1]!==0){
+      this.failOpen("broker 拒絕連接");
+      try{if(this.ws)this.ws.close();}catch(e){}
+      return;
+    }
+    var pid=(++this.packetSeq)&0xffff||1;
+    var sub=[(pid>>8)&255,pid&255]
+      .concat(mqttEncodeString(mqttTopicFor(this.myId)),[0]);
+    this.sendBytes(mqttPacket(0x82,sub));
+    return;
+  }
+  if(type===9){                            /* SUBACK：訂閱成功先算開通 */
+    if(body.length>=3&&body[2]===0x80){
+      this.failOpen("訂閱被拒");
+      try{if(this.ws)this.ws.close();}catch(e){}
+      return;
+    }
+    if(this.opened)return;
+    this.opened=true;
+    clearTimeout(this.openTimer);
+    clearInterval(this.heartbeatTimer);
+    this.heartbeatTimer=setInterval(function(){
+      self.sendBytes(mqttPacket(0xc0,[]));   /* PINGREQ */
+    },25000);
+    if(this.handlers.onOpen)this.handlers.onOpen();
+    return;
+  }
+  if(type===3){                            /* PUBLISH */
+    if(body.length<2)return;
+    var topicLen=(body[0]<<8)|body[1];
+    var offset=2+topicLen;
+    var qos=(header>>1)&3;
+    if(qos>0){
+      if(body.length<offset+2)return;
+      var pubPid=[body[offset],body[offset+1]];
+      offset+=2;
+      this.sendBytes(mqttPacket(0x40,pubPid));   /* PUBACK */
+    }
+    var text;
+    try{text=new TextDecoder().decode(body.subarray(offset));}
+    catch(e){return;}
+    var msg;
+    try{msg=JSON.parse(text);}catch(e){return;}
+    this.handleSignalMessage(msg);
+    return;
+  }
+  /* PINGRESP（13）同其他 packet 唔使處理 */
+};
+MqttBrokerClient.prototype.publishSignal=function(dstId,obj){
+  var body=mqttEncodeString(mqttTopicFor(dstId))
+    .concat(Array.prototype.slice.call(
+      new TextEncoder().encode(JSON.stringify(obj))));
+  this.sendBytes(mqttPacket(0x30,body));
+};
+MqttBrokerClient.prototype.handleSignalMessage=function(msg){
+  if(!msg||!msg.type||msg.dst!==this.myId)return;
+  var self=this,payload=msg.payload||{};
+  switch(msg.type){
+    case "OFFER": {
+      var cid=payload.connectionId||randomId(10);
+      if(this.conns[cid])break;
+      var conn=new RTCConn(msg.src);
+      this.conns[cid]=conn;
+      conn.on("close",function(){delete self.conns[cid];});
+      conn.sendSignal=function(sig){
+        if(sig.kind==="ice")
+          self.publishSignal(msg.src,{type:"CANDIDATE",src:self.myId,
+            dst:msg.src,payload:{connectionId:cid,candidate:sig.cand}});
+        else if(sig.kind==="answer")
+          self.publishSignal(msg.src,{type:"ANSWER",src:self.myId,
+            dst:msg.src,payload:{connectionId:cid,sdp:sig.sdp,type:"data"}});
+      };
+      if(this.handlers.onOffer)this.handlers.onOffer(conn);
+      conn.acceptOffer(payload.sdp).catch(function(){conn.fail("offer-error");});
+      break;
+    }
+    case "ANSWER": {
+      var ansConn=this.conns[payload.connectionId];
+      if(ansConn&&ansConn.pc&&payload.sdp&&!ansConn.remoteSet){
+        ansConn.pc.setRemoteDescription(payload.sdp).then(function(){
+          ansConn.remoteSet=true;
+          ansConn.flushIce();
+        }).catch(function(){ansConn.fail("answer-error");});
+      }
+      break;
+    }
+    case "CANDIDATE": {
+      var iceConn=this.conns[payload.connectionId];
+      if(iceConn)iceConn.addIce(payload.candidate);
+      break;
+    }
+  }
+};
+MqttBrokerClient.prototype.connectTo=function(dstId){
+  var self=this;
+  var conn=new RTCConn(dstId);
+  var cid="dm-"+randomId(12);
+  this.conns[cid]=conn;
+  conn.on("close",function(){delete self.conns[cid];});
+  conn.sendSignal=function(sig){
+    if(sig.kind==="ice")
+      self.publishSignal(dstId,{type:"CANDIDATE",src:self.myId,dst:dstId,
+        payload:{connectionId:cid,candidate:sig.cand}});
+  };
+  var pc=newPeerConnection();
+  var dc=pc.createDataChannel("drawmaha",{ordered:true});
+  conn.setup(pc,dc);
+  pc.createOffer().then(function(offer){
+    return pc.setLocalDescription(offer);
+  }).then(function(){
+    self.publishSignal(dstId,{type:"OFFER",src:self.myId,dst:dstId,payload:{
+      sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp},
+      type:"data",connectionId:cid,label:"drawmaha",
+      reliable:true,serialization:"json",metadata:{}}});
+  }).catch(function(){conn.fail("offer-error");});
+  return conn;
+};
+MqttBrokerClient.prototype.failOpen=function(reason){
+  if(this.closed)return;
+  this.closed=true;
+  clearTimeout(this.openTimer);
+  clearInterval(this.heartbeatTimer);
+  if(this.handlers.onOpenFail)this.handlers.onOpenFail(reason);
+  if(this.handlers.onClose)this.handlers.onClose(false);
+};
+MqttBrokerClient.prototype.close=function(){
+  var wasClosed=this.closed;
+  this.closed=true;
+  clearTimeout(this.openTimer);
+  clearInterval(this.heartbeatTimer);
+  if(this.ws){
+    if(!wasClosed&&this.ws.readyState===1)
+      this.sendBytes(mqttPacket(0xe0,[]));   /* DISCONNECT */
+    this.ws.onmessage=null;this.ws.onclose=null;
+    this.ws.onerror=null;this.ws.onopen=null;
+    try{this.ws.close();}catch(e){}
+    this.ws=null;
+  }
+  this.opened=false;
+};
+
+/* ---------- 手動連接碼（邀請碼 DMH1 / 回覆碼 DMR1） ----------
+   入面係 WebRTC offer/answer（連 ICE candidates），gzip 壓縮後
+   base64url，成串貼去 WhatsApp 就得。唔經任何伺服器。 */
+function bytesToB64Url(bytes){
+  var bin="";
+  for(var i=0;i<bytes.length;i+=8192)
+    bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64UrlToBytes(str){
+  var b64=str.replace(/-/g,"+").replace(/_/g,"/");
+  while(b64.length%4)b64+="=";
+  var bin=atob(b64),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+function streamToBytes(stream){
+  return new Response(stream).arrayBuffer().then(function(buf){
+    return new Uint8Array(buf);
+  });
+}
+function encodeManualCode(prefix,obj){
+  var json=JSON.stringify(obj);
+  var bytes=new TextEncoder().encode(json);
+  if(typeof CompressionStream!=="undefined"){
+    try{
+      var cs=new CompressionStream("gzip");
+      var writer=cs.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      return streamToBytes(cs.readable).then(function(packed){
+        return prefix+"G."+bytesToB64Url(packed);
+      }).catch(function(){return prefix+"."+bytesToB64Url(bytes);});
+    }catch(e){/* 落返未壓縮 */}
+  }
+  return Promise.resolve(prefix+"."+bytesToB64Url(bytes));
+}
+function decodeManualCode(text,prefix){
+  var match=String(text||"").match(/DM[HR]1G?\.[A-Za-z0-9\-_]+/);
+  if(!match)return Promise.reject(new Error("搵唔到連接碼，成串貼上再試。"));
+  var token=match[0];
+  var dot=token.indexOf(".");
+  var head=token.slice(0,dot),body=token.slice(dot+1);
+  var gz=head.charAt(head.length-1)==="G";
+  var base=gz?head.slice(0,-1):head;
+  if(base!==prefix)
+    return Promise.reject(new Error(prefix==="DMH1"
+      ?"呢串係回覆碼，唔係邀請碼。邀請碼係房主俾你嗰串（DMH1 開頭）。"
+      :"呢串係邀請碼，唔係回覆碼。回覆碼係朋友俾返你嗰串（DMR1 開頭）。"));
+  var bytes;
+  try{bytes=b64UrlToBytes(body);}
+  catch(e){return Promise.reject(new Error("連接碼唔完整，成串複製再貼上。"));}
+  var jsonPromise;
+  if(gz){
+    if(typeof DecompressionStream==="undefined")
+      return Promise.reject(new Error("呢個瀏覽器解唔到壓縮連接碼，試吓用 Safari／Chrome 開呢頁。"));
+    try{
+      var ds=new DecompressionStream("gzip");
+      var writer=ds.writable.getWriter();
+      writer.write(bytes).catch(function(){});
+      writer.close().catch(function(){});
+      jsonPromise=streamToBytes(ds.readable).catch(function(){
+        throw new Error("連接碼唔完整，可能貼漏咗字，成串複製再貼上。");
+      });
+    }catch(e){return Promise.reject(new Error("連接碼解唔開，可能貼漏咗字。"));}
+  }else{
+    jsonPromise=Promise.resolve(bytes);
+  }
+  return jsonPromise.then(function(raw){
+    var obj;
+    try{obj=JSON.parse(new TextDecoder().decode(raw));}
+    catch(e){throw new Error("連接碼解唔開，可能貼漏咗字，成串複製再試。");}
+    if(!obj||obj.v!==1||!obj.sdp||!obj.sdp.sdp||!obj.invite)
+      throw new Error("連接碼內容唔啱，叫對方重新產生一個。");
+    return obj;
+  });
+}
+function waitIceGathering(pc,timeoutMs){
+  return new Promise(function(resolve){
+    if(pc.iceGatheringState==="complete"){resolve();return;}
+    var done=false;
+    function finish(){
+      if(done)return;
+      done=true;
+      pc.removeEventListener("icegatheringstatechange",check);
+      resolve();
+    }
+    function check(){
+      if(pc.iceGatheringState==="complete")finish();
+    }
+    pc.addEventListener("icegatheringstatechange",check);
+    setTimeout(finish,timeoutMs||TIMEOUTS.iceGather);
+  });
+}
+
+/* 入房前向房主問下一個未用嘅預設名預填入名欄；用戶自己改過名就唔會覆寫，
+   問唔到（房未開／手動房間／網絡問題）就保留暫定預填，唔阻入房。 */
+function stopProbe(){
+  NET.probeSeq++;
+  clearTimeout(NET.probeTimer);
+  NET.probeClients.forEach(function(c){c.close();});
+  NET.probeClients=[];
+}
+function probeNextName(code,onDone,timeoutMs){
+  code=normalizeCode(code);
+  if(code.length!==6)return;
+  if(LOCAL.nameEdited||NET.joined||NET.role||!webRtcSupported()){
+    if(onDone)setTimeout(onDone,0);
+    return;
+  }
+  stopProbe();
+  var seq=NET.probeSeq;
+  var clients=[],conns=[],settled=false,counted={},failedCount=0;
+  function cleanup(){
+    if(settled)return;
+    settled=true;
+    clearTimeout(NET.probeTimer);
+    conns.forEach(function(c){c.close();});
+    clients.forEach(function(c){c.close();});
+    if(NET.probeClients===clients)NET.probeClients=[];
+    if(onDone&&seq===NET.probeSeq)onDone();
+  }
+  function failLine(i){
+    if(settled||counted[i])return;
+    counted[i]=true;
+    failedCount++;
+    if(failedCount>=BROKERS.length)cleanup();
+  }
+  NET.probeClients=clients;
+  NET.probeTimer=setTimeout(cleanup,timeoutMs||9000);
+  var guestId="drawmaha-probe-"+randomId(10);
+  BROKERS.forEach(function(broker,i){
+    var client=makeBrokerClient(broker,guestId,{
+      onOpen:function(){
+        if(seq!==NET.probeSeq||settled)return;
+        var conn=client.connectTo("drawmaha-"+code.toLowerCase());
+        conns.push(conn);
+        conn.on("open",function(){
+          if(seq!==NET.probeSeq||settled){conn.close();return;}
+          try{conn.send({type:"nameProbe"});}catch(e){cleanup();}
+        });
+        conn.on("data",function(msg){
+          if(msg&&msg.type==="nameSuggestion"&&msg.name&&seq===NET.probeSeq
+             &&!LOCAL.nameEdited&&!NET.joined&&!NET.role
+             &&normalizeCode($("roomCodeInput").value)===code){
+            $("nameInput").value=sanitizeName(msg.name);
+          }
+          cleanup();
+        });
+        conn.on("close",function(){failLine(i);});
+      },
+      onOpenFail:function(){failLine(i);},
+      onIdTaken:function(){failLine(i);}
+    });
+    clients.push(client);
+    client.connect();
+  });
+}
+
+/* 房主收到一條客人連接（自動牽線或者手動邀請都係呢度） */
+function handleHostConn(conn){
+  var seatId=null,joinHandled=false;
+  conn.on("data",function(msg){
+    if(!joinHandled){
+      /* 入房前問下一個未用嘅預設名嚟預填，唔會入房、唔佔位 */
+      if(msg&&msg.type==="nameProbe"){
+        try{conn.send({type:"nameSuggestion",
+          name:NET.hostCore?NET.hostCore.nextDefaultName():DEFAULT_NAMES[1]});}catch(e){}
+        setTimeout(function(){try{conn.close();}catch(e){}},350);
+        return;
+      }
+      if(!msg||msg.type!=="join"||!NET.hostCore)return;
+      /* 多線路並行：同一個客人可能經兩條線路同時連到，
+         已經有座位嗰條先算，後到嘅重複連接即刻閂走，唔好開多個位 */
+      var existingSeat=NET.connSeat[conn.peer];
+      if(existingSeat&&NET.conns[existingSeat]&&NET.conns[existingSeat]!==conn
+         &&!NET.conns[existingSeat].closed){
+        joinHandled=true;
+        try{conn.close();}catch(e){}
+        return;
+      }
+      joinHandled=true;
+      var res=NET.hostCore.addHuman(conn.peer,msg.name,function(state){
+        if(conn.open)conn.send(state);
+      });
+      if(!res.ok){
+        try{conn.send({type:"rejected",reason:res.reason});}catch(e){}
+        setTimeout(function(){try{conn.close();}catch(e){}},350);
+        return;
+      }
+      seatId=res.seatId;
+      NET.conns[seatId]=conn;
+      NET.connSeat[conn.peer]=seatId;
+      return;
+    }
+    if(msg&&msg.type==="voiceSignal"){
+      /* 語音信令：俾房主就本地處理，俾其他客人就轉發 */
+      if(msg.to==="host")Voice.handleSignal(seatId,msg.data);
+      else if(NET.conns[msg.to]){
+        try{NET.conns[msg.to].send({type:"voiceSignal",from:seatId,data:msg.data});}
+        catch(e){}
+      }
+      return;
+    }
+    if(seatId&&NET.hostCore)NET.hostCore.handleMessage(seatId,msg);
+  });
+  conn.on("close",function(){
+    /* 重連咗新連接之後，舊連接先斷唔好誤殺新座位 */
+    if(seatId&&NET.conns[seatId]===conn){
+      delete NET.conns[seatId];
+      if(NET.hostCore)NET.hostCore.disconnectHuman(seatId,false);
+    }
+  });
+  conn.on("error",function(){
+    if(seatId&&NET.conns[seatId]===conn&&NET.hostCore)
+      NET.hostCore.disconnectHuman(seatId,false);
+  });
+}
+function hostReady(name){
+  setEntryConnecting(false);
+  hideEntryRetry();
+  if(NET.hostCore){
+    /* 房號撞咗換新號重新註冊：保留原本大堂、設定同聊天，只換房號 */
+    NET.hostCore.roomCode=NET.roomCode;
+  }else{
+    NET.hostCore=new HostCore({roomCode:NET.roomCode,hostName:name,
+      onHostView:handleView});
+  }
+  NET.hostCore.broadcast();
+}
+function openManualEntry(focusId){
+  var box=$("manualEntry");
+  if(box){
+    box.open=true;
+    box.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  if(focusId&&$(focusId))setTimeout(function(){$(focusId).focus();},350);
+}
+function createFailed(reason){
+  cleanupPeer();
+  NET.role=null;
+  NET.hostCore=null;
+  NET.lineStatus="";
+  setEntryConnecting(false);
+  setConn("開房失敗","warn");
+  showEntryRetry("自動開唔到房，全部牽線都唔通（"+reason+"）。"
+    +"唔使等網絡：㩒「改用手動連接」即刻開手動房間，俾邀請碼朋友入嚟，唔使牽線伺服器。"
+    +"或者換個網絡再重試自動開房。",
+    function(){createRoom();},
+    function(){openManualEntry("manualHostBtn");});
+}
+function updateLineStatus(states){
+  var parts=BROKERS.map(function(b,i){
+    return b.name+(states[i]==="open"?"✓":states[i]==="trying"?"…":"✗");
+  });
+  NET.lineStatus="牽線 "+parts.join(" ");
+  if(NET.joined&&NET.role==="host")
+    setConn("你係房主 · 房號 "+NET.roomCode+"（"+NET.lineStatus+"）","on");
+}
+/* 房主喺全部自動線路註冊房號，朋友經邀請連結／房號入嚟；
+   線路斷咗會喺背景重連，唔影響已經入房嘅朋友。 */
+function startHostBrokers(attempt,name){
+  var states=BROKERS.map(function(){return "trying";});
+  var failures=BROKERS.map(function(){return "";});
+  var ready=false,settled=false;
+  var clients=[];
+  NET.brokers=clients;
+  updateLineStatus(states);
+  clearTimeout(NET.createTimer);
+  NET.createTimer=setTimeout(function(){
+    if(settled||ready||!isAttempt(attempt))return;
+    settled=true;
+    var why=BROKERS.map(function(b,i){
+      return b.name+(failures[i]||"冇回應");
+    }).join("、");
+    createFailed(why);
+  },TIMEOUTS.hostWait);
+  function maybeFailAll(){
+    if(ready||settled||!isAttempt(attempt))return;
+    if(states.every(function(s){return s==="failed";})){
+      settled=true;
+      clearTimeout(NET.createTimer);
+      var why=BROKERS.map(function(b,i){
+        return b.name+(failures[i]||"唔通");
+      }).join("、");
+      createFailed(why);
+    }
+  }
+  function startClient(i,token,retryCount){
+    if(!isAttempt(attempt)||NET.role!=="host")return;
+    var broker=BROKERS[i];
+    var client=makeBrokerClient(broker,"drawmaha-"+NET.roomCode.toLowerCase(),{
+      onOpen:function(){
+        states[i]="open";
+        failures[i]="";
+        updateLineStatus(states);
+        if(!ready&&isAttempt(attempt)){
+          ready=true;
+          settled=true;
+          clearTimeout(NET.createTimer);
+          hostReady(name);
+        }
+      },
+      onOpenFail:function(reason){
+        states[i]="failed";
+        failures[i]=reason||"唔通";
+        updateLineStatus(states);
+        maybeFailAll();
+        scheduleRetry(i,token,retryCount);
+      },
+      onClose:function(wasOpen){
+        if(wasOpen&&isAttempt(attempt)&&NET.role==="host"){
+          states[i]="failed";
+          failures[i]="斷線";
+          updateLineStatus(states);
+          scheduleRetry(i,token,0);
+        }
+      },
+      onIdTaken:function(){
+        var canRegen=isAttempt(attempt)&&NET.createAttempts<5
+          &&(!ready||(NET.hostCore&&NET.hostCore.phase==="lobby"
+                      &&NET.hostCore.humanCount()===1));
+        if(canRegen){
+          /* 房號撞咗（PeerJS 主線有人用緊同一房號）：
+             未有朋友入房就換個新房號，全部線路重新註冊 */
+          settled=true;
+          clearTimeout(NET.createTimer);
+          clients.forEach(function(c){if(c)c.close();});
+          NET.createAttempts++;
+          NET.roomCode=generateCode();
+          if(NET.hostCore){
+            NET.hostCore.roomCode=NET.roomCode;
+            NET.hostCore.addLog("房號撞咗，已自動換新房號 "+NET.roomCode
+              +"，邀請連結已經更新，俾朋友新連結。");
+            NET.hostCore.broadcast();
+          }
+          startHostBrokers(attempt,name);
+        }else{
+          /* 已經有朋友入咗房唔換號：呢條線當唔通，其他線路照用，
+             唔好無限重試撞號 */
+          states[i]="failed";
+          failures[i]="房號被佔用";
+          updateLineStatus(states);
+        }
+      },
+      onOffer:function(conn){
+        if(isAttempt(attempt)&&NET.role==="host")handleHostConn(conn);
+        else conn.close();
+      }
+    },token);
+    clients[i]=client;
+    client.connect();
+  }
+  function scheduleRetry(i,token,retryCount){
+    /* 邊條線斷咗就背景重連邊條（包括未開到房之前斷嗰啲，
+       其他線開通之後佢會自己補返），唔影響已經入房嘅朋友 */
+    setTimeout(function(){
+      if(!isAttempt(attempt)||NET.role!=="host"||NET.intentionalLeave)return;
+      if(!ready&&settled)return;   /* 全部唔通已出錯誤／已換房號 */
+      if(states[i]==="open")return;
+      states[i]="trying";
+      updateLineStatus(states);
+      startClient(i,token,(retryCount||0)+1);
+    },Math.min(30000,4000*Math.pow(2,Math.min(retryCount||0,3))));
+  }
+  BROKERS.forEach(function(broker,i){startClient(i,null,0);});
+}
+function createRoom(){
+  var name=readName();if(!name)return;
+  if(!webRtcSupported()){
+    showEntryRetry("呢個瀏覽器唔支援 WebRTC，開唔到房。用邀請連結喺 Safari／Chrome 開呢頁再試。",
+      function(){createRoom();});
+    return;
+  }
+  stopProbe();
+  cleanupPeer();
+  entryError("");
+  hideEntryRetry();
+  var attempt=++NET.attemptSeq;
+  NET.intentionalLeave=false;NET.hostGone=false;NET.joined=false;
+  NET.role="host";NET.transportKind="auto";NET.hostCore=null;
+  NET.roomCode=generateCode();
+  NET.createAttempts=0;
+  setEntryConnecting(true);
+  setConn("開房中…（多條牽線同時試）","warn");
+  startHostBrokers(attempt,name);
+}
+/* 手動開房：唔使任何伺服器，即刻入大堂，再逐個俾邀請碼朋友 */
+function createManualRoom(){
+  var name=readName();if(!name)return;
+  if(!webRtcSupported()){
+    manualStatus("manualGuestStatus","呢個瀏覽器唔支援 WebRTC。用邀請連結喺 Safari／Chrome 開呢頁再試。","err");
+    return;
+  }
+  stopProbe();
+  cleanupPeer();
+  entryError("");
+  hideEntryRetry();
+  NET.attemptSeq++;
+  NET.intentionalLeave=false;NET.hostGone=false;NET.joined=false;
+  NET.role="host";NET.transportKind="manual";NET.hostCore=null;
+  NET.roomCode=generateCode();
+  NET.lineStatus="手動房間";
+  hostReady(name);
+  var box=$("manualInviteBox");
+  if(box)box.open=true;
+  generateManualInvite();
+}
+function generateManualInvite(){
+  if(NET.role!=="host"||!NET.hostCore)return;
+  var btn=$("genInviteBtn");
+  if(btn)btn.disabled=true;
+  manualStatus("manualHostStatus","產生邀請碼中…（收集連接資料，幾秒）");
+  var inviteId=randomId(10);
+  var conn=new RTCConn("manual-"+inviteId);
+  conn.inviteId=inviteId;
+  NET.manualPending[inviteId]=conn;
+  handleHostConn(conn);
+  conn.on("open",function(){
+    delete NET.manualPending[inviteId];
+    manualStatus("manualHostStatus","朋友連接咗，入緊房。要邀請多一位就再產生新邀請碼。","ok");
+    var out=$("inviteCodeOutput");
+    if(out)out.value="";
+    var field=$("inviteCodeField");
+    if(field)field.hidden=true;
+    var copyBtn=$("copyInviteBtn");
+    if(copyBtn)copyBtn.hidden=true;
+    var replyIn=$("replyCodeInput");
+    if(replyIn)replyIn.value="";
+    NET.lastManualReply="";
+  });
+  conn.on("close",function(){
+    if(NET.manualPending[inviteId]===conn)
+      delete NET.manualPending[inviteId];
+  });
+  var pc;
+  try{pc=newPeerConnection();}
+  catch(e){
+    manualStatus("manualHostStatus","呢個瀏覽器唔支援 WebRTC，產生唔到邀請碼。","err");
+    if(btn)btn.disabled=false;
+    return;
+  }
+  var dc=pc.createDataChannel("drawmaha",{ordered:true});
+  conn.setup(pc,dc);
+  pc.createOffer().then(function(offer){
+    return pc.setLocalDescription(offer);
+  }).then(function(){
+    return waitIceGathering(pc);
+  }).then(function(){
+    return encodeManualCode("DMH1",{v:1,room:NET.roomCode,invite:inviteId,
+      host:NET.myName,
+      sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
+  }).then(function(code){
+    var out=$("inviteCodeOutput");
+    if(out)out.value=code;
+    var field=$("inviteCodeField");
+    if(field)field.hidden=false;
+    var copyBtn=$("copyInviteBtn");
+    if(copyBtn)copyBtn.hidden=false;
+    var replyIn=$("replyCodeInput");
+    if(replyIn)replyIn.value="";
+    NET.lastManualReply="";
+    if(out)out.select();
+    manualStatus("manualHostStatus",
+      "邀請碼產生好：㩒「複製邀請碼」俾朋友，佢貼上即有回覆碼俾返你，你貼喺下面即連接。邀請碼幾分鐘內有效，唔好閂呢頁。","ok");
+    if(btn)btn.disabled=false;
+  }).catch(function(){
+    manualStatus("manualHostStatus","產生邀請碼失敗，再㩒一次試吓。","err");
+    if(btn)btn.disabled=false;
+  });
+}
+function completeManualReply(){
+  if(NET.role!=="host"||!NET.hostCore)return;
+  var text=$("replyCodeInput").value;
+  if(!text.trim()){
+    manualStatus("manualHostStatus","先貼上朋友俾你嘅回覆碼（DMR1 開頭嗰串）。","err");
+    $("replyCodeInput").focus();
+    return;
+  }
+  manualStatus("manualHostStatus","解碼回覆碼中…");
+  decodeManualCode(text,"DMR1").then(function(obj){
+    var conn=NET.manualPending[obj.invite];
+    if(!conn||!conn.pc){
+      NET.lastManualReply="";
+      manualStatus("manualHostStatus",
+        "呢個回覆碼對唔返任何未用邀請碼：可能邀請碼已經用咗／過期，或者你重新產生過。產生新邀請碼俾朋友再嚟過。","err");
+      return;
+    }
+    if(obj.room&&obj.room!==NET.roomCode){
+      manualStatus("manualHostStatus","呢個回覆碼係另一間房嘅，唔係呢間房。","err");
+      return;
+    }
+    manualStatus("manualHostStatus","連接朋友中…（通常幾秒，唔好閂頁）");
+    conn.pc.setRemoteDescription(obj.sdp).then(function(){
+      conn.remoteSet=true;
+      conn.flushIce();
+      setTimeout(function(){
+        if(!conn.open&&!conn.closed&&NET.manualPending[obj.invite]===conn)
+          manualStatus("manualHostStatus",
+            "仲連接緊…如果超過半分鐘都入唔到，可能兩邊網絡擋住直連，或者邀請碼過期。產生新邀請碼再試，或者叫朋友換網絡（例如由公司 Wi-Fi 轉手機數據）。","err");
+      },30000);
+    }).catch(function(){
+      NET.lastManualReply="";
+      manualStatus("manualHostStatus","回覆碼用唔到，可能貼漏咗字。叫朋友成串複製再俾你。","err");
+    });
+  }).catch(function(err){
+    NET.lastManualReply="";
+    manualStatus("manualHostStatus",err.message||"回覆碼解唔開，成串貼上再試。","err");
+  });
+}
+
+/* 客人連接（自動／手動共用）。
+   ctx 回調：onOpen（channel 開咗，return false 即係唔用呢條）、
+   onCloseBeforeJoin、onNoState。 */
+function handleGuestConn(conn,ctx){
+  var opened=false;
+  conn.on("open",function(){
+    if(ctx.onOpen&&ctx.onOpen(conn)===false){
+      conn.close();
+      return;
+    }
+    opened=true;
+    NET.hostConn=conn;
+    try{conn.send({type:"join",name:ctx.name});}catch(e){}
+    clearTimeout(NET.joinTimer);
+    NET.joinTimer=setTimeout(function(){
+      if(!NET.joined&&isAttempt(ctx.attempt))ctx.onNoState();
+    },TIMEOUTS.stateWait);
+  });
+  conn.on("data",function(msg){
+    if(!msg)return;
+    if(msg.type==="voiceSignal"){Voice.handleSignal(msg.from,msg.data);return;}
+    if(msg.type==="state"){
+      clearTimeout(NET.joinTimer);
+      handleView(msg);
+      return;
+    }
+    if(msg.type==="rejected"){
+      NET.intentionalLeave=true;
+      clearTimeout(NET.joinTimer);
+      cleanupPeer();
+      NET.role=null;
+      $("entryPanel").hidden=false;
+      $("roomPanel").hidden=true;
+      $("chatPanel").hidden=true;
+      $("gamePanel").hidden=true;
+      setEntryConnecting(false);
+      setConn("未連接","");
+      showEntryRetry(msg.reason||"入唔到房。",function(){joinRoom(false);});
+      return;
+    }
+    if(msg.type==="hostLeft"){
+      NET.hostGone=true;
+      showDisconnect("房主已經離開，房間結束。多謝玩 Drawmaha！",false);
+    }
+  });
+  conn.on("close",function(){
+    if(NET.intentionalLeave||NET.hostGone||!isAttempt(ctx.attempt))return;
+    if(NET.joined&&NET.hostConn===conn){
+      showDisconnect("同房主嘅連接斷咗，可能係網絡問題，或者房主閂咗瀏覽器。"
+        +(NET.transportKind==="manual"
+          ?"手動連接要叫房主再俾新邀請碼，用返同一個名喺「手動連接」入返自己個位。"
+          :"用返同一個名重新連線，可以返返你原本個位。"),true);
+    }else if(!opened){
+      ctx.onCloseBeforeJoin(conn);
+    }
+    /* opened 但未有 state 就斷：等 onNoState timeout 出錯誤重試 */
+  });
+  conn.on("error",function(){
+    if(NET.joined&&NET.hostConn===conn&&!NET.intentionalLeave
+       &&!NET.hostGone&&isAttempt(ctx.attempt))
+      showDisconnect("連接出錯，可能已經同房主斷線。試吓重新連線。",true);
+  });
+}
+function joinFailed(isReconnect,reason){
+  cleanupPeer();
+  setEntryConnecting(false);
+  if(isReconnect){
+    showDisconnect("重新連線失敗：搵唔到房主，房主可能已經離開或者閂咗瀏覽器。可以再試重新連線；或者離開房間，叫房主俾邀請碼你用「手動連接」入返。",true);
+    return;
+  }
+  NET.role=null;
+  NET.lineStatus="";
+  setConn("連唔到房主","warn");
+  showEntryRetry("自動連唔到房主，全部牽線都唔通"+(reason?"（"+reason+"）":"")
+    +"：可能房號打錯、房主未開房／已經離開，或者網絡擋住全部牽線。"
+    +"檢查房號，叫房主確認佢仲開住房再重試；或者㩒「改用手動連接」，叫房主俾邀請碼你貼上入房，唔使牽線伺服器。",
+    function(){joinRoom(false);},
+    function(){openManualEntry("manualInviteInput");});
+}
+/* 客人經全部自動線路同時搵房主（PeerJS 主線＋三條 MQTT 備線），
+   第一條開通嘅勝出；全部唔通先出錯誤，引導改用手動連接。 */
+function joinRoom(isReconnect){
+  var name=isReconnect?NET.myName:readName();
+  if(!name)return;
+  var code=isReconnect?NET.roomCode:normalizeCode($("roomCodeInput").value);
+  if(!code){
+    entryError("入房號先，房號係房主俾你嗰串字。");
+    $("roomCodeInput").focus();
+    return;
+  }
+  if(!webRtcSupported()){
+    showEntryRetry("呢個瀏覽器唔支援 WebRTC，入唔到房。用邀請連結喺 Safari／Chrome 開呢頁再試。",
+      function(){joinRoom(false);});
+    return;
+  }
+  stopProbe();
+  cleanupPeer();
+  entryError("");
+  hideEntryRetry();
+  $("disconnectPanel").hidden=true;
+  var attempt=++NET.attemptSeq;
+  NET.intentionalLeave=false;NET.hostGone=false;
+  if(!isReconnect)NET.joined=false;
+  NET.role="guest";NET.transportKind="auto";NET.roomCode=code;NET.myName=name;
+  setEntryConnecting(true);
+  setConn(isReconnect?"重新連線中…（多條牽線同時試）":"連接房主中…（多條牽線同時試）","warn");
+  var guestId="drawmaha-guest-"+randomId(12);
+  var candidates=[],clients=[],winner=null,failedCount=0,settled=false,counted={};
+  NET.brokers=clients;
+  function failCandidate(i,reason){
+    if(settled||winner||NET.joined||!isAttempt(attempt)||counted[i])return;
+    counted[i]=true;
+    failedCount++;
+    if(failedCount>=BROKERS.length){
+      settled=true;
+      clearTimeout(NET.joinTimer);
+      joinFailed(isReconnect,reason);
+    }
+  }
+  clearTimeout(NET.joinTimer);
+  NET.joinTimer=setTimeout(function(){
+    if(settled||NET.joined||!isAttempt(attempt))return;
+    if(winner){
+      /* join 已經送到房主但冇回應：直接出錯誤重試，免得重複座位 */
+      settled=true;
+      joinFailed(isReconnect,"房主冇回應");
+    }else{
+      settled=true;
+      joinFailed(isReconnect,"牽線伺服器冇回應");
+    }
+  },TIMEOUTS.guestWait);
+  BROKERS.forEach(function(broker,i){
+    var client=makeBrokerClient(broker,guestId,{
+      onOpen:function(){
+        if(settled||winner||!isAttempt(attempt))return;
+        var conn=client.connectTo("drawmaha-"+code.toLowerCase());
+        candidates.push({client:client,conn:conn});
+        /* MQTT 線路房主唔喺度唔會有回覆：候選連接等太耐就當呢條唔通，
+           唔好拖到整體 timeout 先知全部失敗 */
+        setTimeout(function(){
+          if(!winner&&!conn.open&&!conn.closed&&isAttempt(attempt))conn.close();
+        },10000);
+        handleGuestConn(conn,{
+          attempt:attempt,name:name,
+          onOpen:function(openConn){
+            if(winner||settled||!isAttempt(attempt))return false;
+            winner=openConn;
+            NET.lineStatus=broker.name+"線入房";
+            /* 閂走輸咗嗰條線路同連接，只留贏嗰條 */
+            candidates.forEach(function(c){
+              if(c.conn!==openConn)c.conn.close();
+            });
+            clients.forEach(function(c){
+              if(c!==client)c.close();
+            });
+            NET.brokers=[client];
+            return true;
+          },
+          onCloseBeforeJoin:function(){
+            if(!winner)failCandidate(i,broker.name+"連唔到房主");
+          },
+          onNoState:function(){
+            if(!settled){settled=true;joinFailed(isReconnect,"房主冇回應");}
+          }
+        });
+      },
+      onOpenFail:function(reason){
+        failCandidate(i,broker.name+(reason||"唔通"));
+      },
+      onIdTaken:function(){
+        failCandidate(i,broker.name+"身份撞咗");
+      }
+    });
+    clients.push(client);
+    client.connect();
+  });
+}
+/* 手動入房：貼邀請碼 → 產生回覆碼俾返房主 → 等房主貼上就連到 */
+function joinManual(){
+  var name=readName();if(!name)return;
+  if(!webRtcSupported()){
+    manualStatus("manualGuestStatus","呢個瀏覽器唔支援 WebRTC。用邀請連結喺 Safari／Chrome 開呢頁再試。","err");
+    return;
+  }
+  var text=$("manualInviteInput").value;
+  if(!text.trim()){
+    manualStatus("manualGuestStatus","先貼上房主俾你嘅邀請碼（DMH1 開頭嗰串）。","err");
+    $("manualInviteInput").focus();
+    return;
+  }
+  var tokenMatch=text.match(/DMH1G?\.[A-Za-z0-9\-_]+/);
+  NET.lastManualInvite=tokenMatch?tokenMatch[0]:"";
+  manualStatus("manualGuestStatus","解碼邀請碼中…");
+  decodeManualCode(text,"DMH1").then(function(obj){
+    stopProbe();
+    cleanupPeer();
+    entryError("");
+    hideEntryRetry();
+    $("disconnectPanel").hidden=true;
+    var attempt=++NET.attemptSeq;
+    NET.intentionalLeave=false;NET.hostGone=false;NET.joined=false;
+    NET.role="guest";NET.transportKind="manual";
+    NET.roomCode=obj.room||"";NET.myName=name;
+    setEntryConnecting(true);
+    setConn("手動連接中…","warn");
+    var conn=new RTCConn("manual-host");
+    NET.hostConn=conn;
+    handleGuestConn(conn,{
+      attempt:attempt,name:name,
+      onOpen:function(){
+        manualStatus("manualGuestStatus","連接到房主，入緊房…","ok");
+        return true;
+      },
+      onCloseBeforeJoin:function(){
+        if(NET.joined||!isAttempt(attempt))return;
+        setEntryConnecting(false);
+        setConn("未連接","");
+        manualStatus("manualGuestStatus",
+          "連接斷咗：可能邀請碼過期，或者兩邊網絡擋住直連。叫房主產生新邀請碼，你再貼上產生新回覆碼；或者換網絡試（例如由公司 Wi-Fi 轉手機數據）。","err");
+      },
+      onNoState:function(){
+        if(!isAttempt(attempt))return;
+        setEntryConnecting(false);
+        manualStatus("manualGuestStatus","連接到房主但入唔到房，叫房主確認佢仲開住房，再重新嚟過。","err");
+      }
+    });
+    var pc;
+    try{pc=newPeerConnection();}
+    catch(e){
+      manualStatus("manualGuestStatus","呢個瀏覽器唔支援 WebRTC。","err");
+      setEntryConnecting(false);
+      return;
+    }
+    conn.setup(pc,null);
+    pc.setRemoteDescription(obj.sdp).then(function(){
+      conn.remoteSet=true;
+      conn.flushIce();
+      return pc.createAnswer();
+    }).then(function(answer){
+      return pc.setLocalDescription(answer);
+    }).then(function(){
+      return waitIceGathering(pc);
+    }).then(function(){
+      return encodeManualCode("DMR1",{v:1,room:obj.room,invite:obj.invite,
+        sdp:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
+    }).then(function(code){
+      if(!isAttempt(attempt))return;
+      var out=$("manualReplyOutput");
+      if(out)out.value=code;
+      var box=$("manualReplyBox");
+      if(box)box.hidden=false;
+      if(out)out.select();
+      manualStatus("manualGuestStatus",
+        "回覆碼產生好：㩒「複製回覆碼」俾返房主"+(obj.host?"（"+obj.host+"）":"")
+        +"，佢貼上完成連接之後你就會自動入房。唔好閂呢頁，回覆碼幾分鐘內有效。");
+    }).catch(function(){
+      if(!isAttempt(attempt))return;
+      NET.lastManualInvite="";
+      setEntryConnecting(false);
+      manualStatus("manualGuestStatus","產生回覆碼失敗，邀請碼可能唔完整。叫房主成串複製再俾你。","err");
+    });
+  }).catch(function(err){
+    NET.lastManualInvite="";
+    manualStatus("manualGuestStatus",err.message||"邀請碼解唔開，成串貼上再試。","err");
+  });
+}
+function cleanupPeer(){
+  clearTimeout(NET.joinTimer);
+  clearTimeout(NET.createTimer);
+  NET.brokers.forEach(function(c){c.close();});
+  NET.brokers=[];
+  Object.keys(NET.manualPending).forEach(function(id){
+    NET.manualPending[id].close();
+  });
+  NET.manualPending={};
+  Object.keys(NET.conns).forEach(function(seatId){
+    try{NET.conns[seatId].close();}catch(e){}
+  });
+  if(NET.hostConn){
+    try{NET.hostConn.close();}catch(e){}
+  }
+  NET.hostConn=null;NET.conns={};NET.connSeat={};
+}
+function cancelConnecting(){
+  NET.attemptSeq++;
+  stopProbe();
+  cleanupPeer();
+  NET.role=null;NET.hostCore=null;NET.joined=false;
+  NET.transportKind=null;NET.lineStatus="";
+  setEntryConnecting(false);
+  hideEntryRetry();
+  entryError("");
+  manualStatus("manualGuestStatus","");
+  setConn("未連接","");
+}
+function leaveRoom(){
+  NET.intentionalLeave=true;
+  NET.attemptSeq++;
+  stopVoiceLocal(true);
+  stopProbe();
+  if(NET.role==="host"){
+    Object.keys(NET.conns).forEach(function(seatId){
+      try{NET.conns[seatId].send({type:"hostLeft"});}catch(e){}
+    });
+  }else if(NET.role==="guest"){
+    if(NET.hostConn&&NET.hostConn.open){
+      try{NET.hostConn.send({type:"leave"});}catch(e){}
+    }
+  }
+  setTimeout(cleanupPeer,250);
+  NET.role=null;NET.hostCore=null;NET.view=null;NET.joined=false;
+  NET.hostGone=false;NET.transportKind=null;NET.lineStatus="";
+  LOCAL.settingsSig="";LOCAL.lobbySig="";LOCAL.botTopupSig="";LOCAL.lastPhase="";
+  LOCAL.manualBoxInit=false;NET.lastManualInvite="";NET.lastManualReply="";
+  $("disconnectPanel").hidden=true;
+  $("roomPanel").hidden=true;
+  $("chatPanel").hidden=true;
+  $("gamePanel").hidden=true;
+  $("entryPanel").hidden=false;
+  LOCAL.chatSig="";LOCAL.voiceSig="";
+  setEntryConnecting(false);
+  hideEntryRetry();
+  setConn("未連接","");
+  entryError("");
+}
+
+/* ---------- events ---------- */
+function initUI(){
+  var params=new URLSearchParams(window.location.search);
+  var roomParam=params.get("room");
+  var hashMatch=String(window.location.hash||"").match(/m=(DMH1G?\.[A-Za-z0-9\-_]+)/);
+  if(roomParam&&!hashMatch){
+    var inviteCode=normalizeCode(roomParam);
+    $("roomCodeInput").value=inviteCode;
+    /* 朋友撳邀請連結：先暫定下一個預設名，向房主確認邊個名未用過，
+       跟住自動入房，唔使再㩒掣、唔使 copy 邀請碼 */
+    if(!LOCAL.nameEdited)$("nameInput").value=DEFAULT_NAMES[1];
+    if(inviteCode.length===6){
+      entryError("邀請連結收到，自動入房中…名已經預填好，想改名而家改，唔想入就㩒「取消連接」。");
+      setConn("自動入房中…","warn");
+      setEntryConnecting(true);
+      probeNextName(inviteCode,function(){
+        if(NET.role||NET.joined)return;
+        if(normalizeCode($("roomCodeInput").value)!==inviteCode){
+          setEntryConnecting(false);
+          setConn("未連接","");
+          entryError("");
+          return;
+        }
+        joinRoom(false);
+      },3000);
+    }else{
+      entryError("房號已經自動填好，名亦預填咗（可以自己改），再㩒「加入房間」。");
+      probeNextName(inviteCode);
+    }
+  }
+  /* 連結尾 #m=邀請碼：自動填入手動連接，朋友㩒產生回覆碼就得 */
+  if(hashMatch){
+    $("manualInviteInput").value=hashMatch[1];
+    if(!LOCAL.nameEdited)$("nameInput").value=DEFAULT_NAMES[1];
+    openManualEntry(null);
+    manualStatus("manualGuestStatus","邀請碼已經自動填好，名亦預填咗（可以自己改），再㩒「產生回覆碼」俾返房主。");
+  }
+  $("nameInput").addEventListener("input",function(){LOCAL.nameEdited=true;});
+  var probeDebounce=null;
+  $("roomCodeInput").addEventListener("input",function(){
+    var code=normalizeCode(this.value);
+    if(code.length!==6)stopProbe();
+    if(!LOCAL.nameEdited){
+      if(!code){
+        $("nameInput").value=DEFAULT_NAMES[0];
+      }else if($("nameInput").value===DEFAULT_NAMES[0]){
+        $("nameInput").value=DEFAULT_NAMES[1];
+      }
+    }
+    clearTimeout(probeDebounce);
+    if(code.length===6)
+      probeDebounce=setTimeout(function(){probeNextName(code);},500);
+  });
+  $("createBtn").addEventListener("click",function(){createRoom();});
+  $("joinBtn").addEventListener("click",function(){joinRoom(false);});
+  $("entryRetryBtn").addEventListener("click",function(){
+    var fn=NET.retryFn;
+    hideEntryRetry();
+    if(fn)fn();
+  });
+  $("entryManualBtn").addEventListener("click",function(){
+    var fn=NET.manualFn;
+    hideEntryRetry();
+    entryError("");
+    if(fn)fn();
+  });
+  $("entryCancelBtn").addEventListener("click",cancelConnecting);
+  $("manualHostBtn").addEventListener("click",function(){createManualRoom();});
+  $("manualGuestBtn").addEventListener("click",function(){joinManual();});
+  $("genInviteBtn").addEventListener("click",function(){generateManualInvite();});
+  $("completeManualBtn").addEventListener("click",function(){completeManualReply();});
+  $("copyInviteBtn").addEventListener("click",function(){
+    copyTextToClipboard($("inviteCodeOutput").value,this,"已複製邀請碼");
+  });
+  $("copyReplyBtn").addEventListener("click",function(){
+    copyTextToClipboard($("manualReplyOutput").value,this,"已複製回覆碼");
+  });
+  /* 貼上邀請碼即自動產生回覆碼；貼上回覆碼即自動連接，唔使再㩒掣 */
+  var invitePasteTimer=null,replyPasteTimer=null;
+  $("manualInviteInput").addEventListener("input",function(){
+    if(!LOCAL.nameEdited&&this.value.trim()
+       &&$("nameInput").value===DEFAULT_NAMES[0])
+      $("nameInput").value=DEFAULT_NAMES[1];
+    var m=this.value.match(/DMH1G?\.[A-Za-z0-9\-_]{80,}/);
+    if(!m||m[0]===NET.lastManualInvite||NET.joined)return;
+    clearTimeout(invitePasteTimer);
+    invitePasteTimer=setTimeout(function(){
+      var now=$("manualInviteInput").value.match(/DMH1G?\.[A-Za-z0-9\-_]{80,}/);
+      if(now&&now[0]!==NET.lastManualInvite&&!NET.joined)joinManual();
+    },350);
+  });
+  $("replyCodeInput").addEventListener("input",function(){
+    var m=this.value.match(/DMR1G?\.[A-Za-z0-9\-_]{80,}/);
+    if(!m){NET.lastManualReply="";return;}
+    if(m[0]===NET.lastManualReply||NET.role!=="host")return;
+    NET.lastManualReply=m[0];
+    clearTimeout(replyPasteTimer);
+    replyPasteTimer=setTimeout(function(){
+      if(NET.role==="host")completeManualReply();
+    },350);
+  });
+  $("roomCodeInput").addEventListener("keydown",function(e){if(e.key==="Enter")joinRoom(false);});
+  $("nameInput").addEventListener("keydown",function(e){
+    if(e.key==="Enter"){
+      if($("roomCodeInput").value.trim())joinRoom(false);
+      else{createRoom();}
+    }
+  });
+  $("chatForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var input=$("chatInput");
+    var text=input.value.trim().slice(0,200);
+    if(!text)return;
+    input.value="";
+    sendIntent({type:"chat",text:text});
+  });
+  $("joinVoiceBtn").addEventListener("click",joinVoice);
+  $("muteVoiceBtn").addEventListener("click",toggleMute);
+  $("leaveVoiceBtn").addEventListener("click",leaveVoice);
+  $("leaveBtn").addEventListener("click",leaveRoom);
+  $("disconnectLeaveBtn").addEventListener("click",leaveRoom);
+  $("reconnectBtn").addEventListener("click",function(){
+    if(NET.transportKind==="manual"){
+      var myName=NET.myName;
+      leaveRoom();
+      if(myName)$("nameInput").value=myName;
+      $("manualInviteInput").value="";
+      $("manualReplyBox").hidden=true;
+      openManualEntry("manualInviteInput");
+      manualStatus("manualGuestStatus","叫房主再俾一個新邀請碼，貼上產生新回覆碼，用返同一個名入返自己個位。");
+      return;
+    }
+    cleanupPeer();
+    NET.joined=false;
+    joinRoom(true);
+  });
+  $("copyInviteLinkBtn").addEventListener("click",function(){
+    copyTextToClipboard(inviteLink(NET.roomCode),this,"已複製邀請連結");
+  });
+  $("copyCodeBtn").addEventListener("click",function(){
+    var btn=this,code=NET.roomCode;
+    function done(){btn.textContent="已複製房號";setTimeout(function(){btn.textContent="複製房號";},1600);}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(code).then(done,function(){fallback();});
+    }else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=code; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try{document.execCommand("copy");done();}catch(e){btn.textContent="房號："+code;}
+      document.body.removeChild(ta);
+    }
+  });
+  document.addEventListener("click",function(e){
+    var view=NET.view;
+    var cardBtn=e.target.closest("[data-card]");
+    if(cardBtn&&view&&view.game){
+      var idx=+cardBtn.getAttribute("data-card");
+      if(!LOCAL.selected[idx]){
+        var selNow=Object.keys(LOCAL.selected).filter(function(k){return LOCAL.selected[k];}).length;
+        if(selNow>=view.locked.maxDraw){
+          $("banner").innerHTML="呢局每次最多換 <b>"+view.locked.maxDraw+" 張</b>，已經揀滿喇 — 先取消一張先再揀。";
+          return;
+        }
+      }
+      LOCAL.selected[idx]=!LOCAL.selected[idx];
+      renderGame(view);
+      return;
+    }
+    var quick=e.target.closest("[data-quick]");
+    if(quick){
+      var slider=$("raiseSlider");
+      if(!slider||!view||!view.game)return;
+      var me=myPlayer(view),minTo=+slider.min,maxTo=+slider.max,val=minTo;
+      var callAmt=Math.max(0,view.game.currentBet-(me?me.bet:0));
+      if(quick.getAttribute("data-quick")==="half")
+        val=view.game.currentBet+Math.max(view.game.minRaise,Math.round((view.game.pot+callAmt)/2/10)*10);
+      if(quick.getAttribute("data-quick")==="pot"||quick.getAttribute("data-quick")==="max")val=maxTo;
+      slider.value=Math.max(minTo,Math.min(maxTo,val));
+      slider.dispatchEvent(new Event("input"));
+      return;
+    }
+    var setBtn=e.target.closest("[data-setting]");
+    if(setBtn&&view&&view.isHost){
+      var parts=setBtn.getAttribute("data-setting").split(":");
+      var partial={};
+      if(parts[0]==="maxDraw")partial.maxDraw=+parts[1];
+      else if(parts[0]==="totalPlayers")partial.totalPlayers=+parts[1];
+      else partial[parts[0]]=parts[1]==="on";
+      sendIntent({type:"settings",settings:partial});
+      return;
+    }
+    var preset=e.target.closest("[data-start-preset]");
+    if(preset){sendIntent({type:"settings",settings:{startingStack:+preset.getAttribute("data-start-preset")}});return;}
+    var startStep=e.target.closest("[data-start-step]");
+    if(startStep&&view){
+      sendIntent({type:"settings",settings:{
+        startingStack:view.settings.startingStack+(+startStep.getAttribute("data-start-step"))}});
+      return;
+    }
+    var topQuick=e.target.closest("[data-topup-quick]");
+    if(topQuick){sendIntent({type:"topup",amount:+topQuick.getAttribute("data-topup-quick")});return;}
+    var topStep=e.target.closest("[data-topup-step]");
+    if(topStep){
+      LOCAL.topupAmount=Math.max(TOPUP_UNIT,Math.min(TOPUP_MAX,
+        LOCAL.topupAmount+(+topStep.getAttribute("data-topup-step"))));
+      document.querySelectorAll(".topup-amt").forEach(function(el){
+        el.textContent=fmt(LOCAL.topupAmount);
+      });
+      return;
+    }
+    if(e.target.closest("[data-topup-confirm]")){
+      sendIntent({type:"topup",amount:LOCAL.topupAmount});return;
+    }
+    var botTop=e.target.closest("[data-bot-topup]");
+    if(botTop){
+      sendIntent({type:"topup",amount:500,targetSeatId:botTop.getAttribute("data-bot-topup")});
+      return;
+    }
+    var botStep=e.target.closest("[data-bot-topup-step]");
+    if(botStep){
+      LOCAL.botTopupAmount=Math.max(TOPUP_UNIT,Math.min(TOPUP_MAX,
+        LOCAL.botTopupAmount+(+botStep.getAttribute("data-bot-topup-step"))));
+      document.querySelectorAll(".bot-topup-amt").forEach(function(el){
+        el.textContent=fmt(LOCAL.botTopupAmount);
+      });
+      return;
+    }
+    if(e.target.closest("[data-bot-topup-all]")){
+      sendIntent({type:"topupAllBots",amount:LOCAL.botTopupAmount});return;
+    }
+    var kick=e.target.closest("[data-kick]");
+    if(kick){sendIntent({type:"kick",seatId:kick.getAttribute("data-kick")});return;}
+    var btn=e.target.closest("[data-act]");
+    if(!btn)return;
+    var act=btn.getAttribute("data-act");
+    if(act==="start"||act==="next")sendIntent({type:"start"});
+    else if(act==="backToLobby")sendIntent({type:"backToLobby"});
+    else if(act==="resetStacks")sendIntent({type:"resetStacks"});
+    else if(act==="fold"||act==="check"||act==="call")sendIntent({type:"action",act:act});
+    else if(act==="raise-confirm"){
+      var slider2=$("raiseSlider");
+      sendIntent({type:"action",act:"raise",to:slider2?+slider2.value:0});
+    }
+    else if(act==="draw-pat")sendIntent({type:"draw",indices:[]});
+    else if(act==="draw-confirm"){
+      var sel=Object.keys(LOCAL.selected).filter(function(k){return LOCAL.selected[k];}).map(Number);
+      sendIntent({type:"draw",indices:sel});
+    }
+    else if(act==="open-keep")sendIntent({type:"openDecision",keep:true});
+    else if(act==="open-replace")sendIntent({type:"openDecision",keep:false});
+  });
+  document.addEventListener("change",function(e){
+    var sel=e.target.closest("[data-bot-style]");
+    if(!sel||!NET.view||!NET.view.isHost)return;
+    var styles=NET.view.settings.botStyles.slice();
+    styles[+sel.getAttribute("data-bot-style")]=sel.value;
+    sendIntent({type:"settings",settings:{botStyles:styles}});
+  });
+}
+var DrawmahaMP={HostCore:HostCore,eval5:eval5,bestOmaha:bestOmaha,
+  validTopUp:validTopUp,settingsSummary:settingsSummary,
+  MAX_HUMANS:MAX_HUMANS,MAX_SEATS:MAX_SEATS,
+  _net:{NET:NET,TIMEOUTS:TIMEOUTS,BROKERS:BROKERS,ICE_SERVERS:ICE_SERVERS,
+    RTCConn:RTCConn,BrokerClient:BrokerClient,
+    MqttBrokerClient:MqttBrokerClient,makeBrokerClient:makeBrokerClient,
+    inviteLink:inviteLink,probeNextName:probeNextName,
+    encodeManualCode:encodeManualCode,decodeManualCode:decodeManualCode,
+    createRoom:createRoom,joinRoom:joinRoom,cancelConnecting:cancelConnecting,
+    createManualRoom:createManualRoom,joinManual:joinManual,
+    generateManualInvite:generateManualInvite,completeManualReply:completeManualReply,
+    VOICE:VOICE,joinVoice:joinVoice,leaveVoice:leaveVoice,toggleMute:toggleMute}};
+if(typeof window!=="undefined")window.DrawmahaMP=DrawmahaMP;
+if(typeof document!=="undefined"&&document.getElementById&&document.getElementById("entryPanel")){
+  initUI();
+}
+</script>
+</body>
+</html>
