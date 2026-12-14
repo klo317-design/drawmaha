@@ -64,6 +64,18 @@
   .sound-btn:hover{border-color:var(--gold)}
   .sound-vol{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.85rem;color:var(--muted)}
   .sound-vol input[type=range]{width:84px;height:28px;accent-color:var(--gold);cursor:pointer}
+  /* 冇英文語音時嘅彈字提示：大字顯示行動，唔擋操作 */
+  .action-pop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;
+    justify-content:center;pointer-events:none;padding:20px}
+  .action-pop-card{background:rgba(8,44,23,.94);border:2px solid var(--gold);
+    border-radius:20px;padding:22px 34px;text-align:center;max-width:min(92vw,560px);
+    box-shadow:0 18px 44px rgba(0,0,0,.4)}
+  .action-pop-text{font-size:clamp(2rem,9vw,3.4rem);font-weight:900;
+    letter-spacing:.04em;color:var(--gold2);line-height:1.15;overflow-wrap:anywhere}
+  .action-pop-sub{margin-top:8px;color:#e9f0e8;font-size:.95rem;font-weight:700;line-height:1.5}
+  .action-pop.show .action-pop-card{animation:actionpop .22s ease both}
+  @keyframes actionpop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){.action-pop.show .action-pop-card{animation:none}}
   .notice{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:10px 14px;
     font-size:.94rem;line-height:1.6;margin-bottom:12px}
   .notice b{color:var(--accent)}
@@ -349,7 +361,14 @@
     <span class="pill"><span class="dot" id="connDot"></span><span id="connText">未連接</span></span>
   </header>
 
-  <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結就會<b>自動入房</b>，唔使打房號、唔使 copy 邀請碼。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 7 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有籌碼聲、check 有敲枱聲，仲有人聲英文報 Check／Bet／Call／Raise／All in／Fold（連金額）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主個瀏覽器要保持開住先玩到</b>，房主離開房間就會結束。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
+  <div class="action-pop" id="actionPop" hidden aria-live="polite">
+    <div class="action-pop-card">
+      <div class="action-pop-text" id="actionPopText"></div>
+      <div class="action-pop-sub" id="actionPopSub" hidden></div>
+    </div>
+  </div>
+
+  <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結就會<b>自動入房</b>，唔使打房號、唔使 copy 邀請碼。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 7 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有籌碼聲、check 有敲枱聲，仲有人聲英文報 Check／Bet／Call／Raise／All in／Fold（連金額）；聽唔到就㩒「<b>試聲</b>」即刻試；部機冇英文語音嘅話唔會用中文聲硬讀英文，會改彈大字顯示行動加提示音。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主個瀏覽器要保持開住先玩到</b>，房主離開房間就會結束。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
 
   <section class="panel" id="entryPanel" aria-label="開房或入房">
     <h2>入名，開房或者入房</h2>
@@ -2523,7 +2542,10 @@ function toggleMute(){
    音效：bet/call/raise/all-in 籌碼聲（金額越大越密越響）、
    check 敲枱、fold／派牌／換牌／開公共牌嘅牌聲、贏池收籌碼聲。
    人聲：瀏覽器 speechSynthesis 英文報行動（Check／Bet 金額／
-   Call／Raise 金額／All in／Fold），唔支援就靜靜跳過。
+   Call／Raise 金額／All in／Fold）。只准用英文 voice（優先
+   en-US、en-GB），等 voice 清單 load 好先揀；部機冇英文
+   voice 就唔好用中文聲硬讀英文（會支支聲），改彈大字顯示
+   行動加短促提示音。
    音效同人聲預設開：用戶第一次㩒任何掣（開房／入房／bet…）
    就解鎖 AudioContext 出聲，唔使另外㩒音樂掣；ctx 解鎖緊嗰陣
    嚟嘅行動聲會等 resume 完先播，唔會俾人掉咗。
@@ -2536,7 +2558,8 @@ var SND={
   ctx:null,master:null,musicBus:null,duckGain:null,sfxBus:null,noiseBuf:null,
   musicOn:true,sfxOn:true,announceOn:true,volume:0.8,
   playing:false,timer:null,barIndex:0,nextBarTime:0,prev:null,
-  gestureSeen:false,unlocked:false,ttsVoice:null,speechQueue:0,speechGen:0
+  gestureSeen:false,unlocked:false,ttsVoice:null,speechQueue:0,speechGen:0,
+  voicesReady:false,fallbackNoted:false,popTimer:null
 };
 function sndLoadPrefs(){
   try{
@@ -2578,8 +2601,11 @@ function sndEnsureCtx(){
   SND.musicBus.gain.value=0.65;
   SND.musicBus.connect(SND.duckGain);
   SND.sfxBus=ctx.createGain();
-  SND.sfxBus.gain.value=1.0;
-  SND.sfxBus.connect(SND.master);
+  SND.sfxBus.gain.value=0.9;
+  var sfxFilter=ctx.createBiquadFilter();   /* 整體低通，唔好尖到支支聲 */
+  sfxFilter.type="lowpass"; sfxFilter.frequency.value=6000; sfxFilter.Q.value=0.5;
+  SND.sfxBus.connect(sfxFilter);
+  sfxFilter.connect(SND.master);
   var len=ctx.sampleRate;
   SND.noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
   var data=SND.noiseBuf.getChannelData(0);
@@ -2699,7 +2725,7 @@ function sndRhodes(midi,t,peak){
 function sndVibes(midi,t,peak){
   var f=midiHz(midi);
   sndTone(f,t,1.8,"sine",peak,0.006,3400,SND.musicBus);
-  sndTone(f*3.98,t,0.5,"sine",peak*0.14,0.004,5200,SND.musicBus);
+  sndTone(f*3.98,t,0.5,"sine",peak*0.09,0.004,4200,SND.musicBus);
 }
 function sndScheduleBar(barIdx,t0){
   var spb=60/SND_BPM,bar=SND_BARS[barIdx%SND_BARS.length],i;
@@ -2721,10 +2747,10 @@ function sndScheduleBar(barIdx,t0){
     sndVibes(note[1],t0+note[0]*spb,0.095);
   });
   /* 刷鼓：2、4 拍刷聲 + swing 八分輕刷 + 羽毛腳鼓 */
-  sndNoise(t0+1*spb,0.22,0.05,"bandpass",5200,3800,0.7,SND.musicBus);
-  sndNoise(t0+3*spb,0.22,0.05,"bandpass",5200,3800,0.7,SND.musicBus);
+  sndNoise(t0+1*spb,0.22,0.038,"bandpass",4400,3200,0.7,SND.musicBus);
+  sndNoise(t0+3*spb,0.22,0.038,"bandpass",4400,3200,0.7,SND.musicBus);
   [0.67,1.67,2.67,3.67].forEach(function(beat){
-    sndNoise(t0+beat*spb,0.09,0.022,"highpass",6800,6800,0.7,SND.musicBus);
+    sndNoise(t0+beat*spb,0.09,0.015,"highpass",5600,5600,0.7,SND.musicBus);
   });
   sndTone(96,t0,0.16,"sine",0.10,0.006,240,SND.musicBus,52);
   sndTone(96,t0+2*spb,0.16,"sine",0.07,0.006,240,SND.musicBus,52);
@@ -2758,9 +2784,16 @@ function sndStopMusic(){
   sndRenderControls();
 }
 /* ---- 音效 ---- */
+/* 真籌碼碰撞：中頻「嗒」聲加低頻身，唔好高頻尖聲。
+   噪聲經較低 bandpass（1400–2300Hz、低 Q）加低通包絡，
+   再疊 680–1100Hz 三角波同 300Hz 左右嘅低身，似黏土籌碼。 */
 function sndChipClack(t,vol){
-  sndNoise(t,0.05,vol,"bandpass",2400+Math.random()*2400,3000,5,SND.sfxBus);
-  sndTone(3600+Math.random()*1800,t,0.04,"sine",vol*0.42,0.002,7000,SND.sfxBus);
+  var f=1400+Math.random()*900;
+  sndNoise(t,0.055,vol*0.9,"bandpass",f,f*0.78,1.1,SND.sfxBus);
+  sndTone(680+Math.random()*420,t,0.07,"triangle",vol*0.55,0.002,2200,
+    SND.sfxBus,430+Math.random()*180);
+  sndTone(290+Math.random()*90,t,0.05,"sine",vol*0.35,0.002,900,
+    SND.sfxBus,185);
 }
 /* volScale：人聲報緊行動嗰陣籌碼聲細啲，唔好蓋住人聲 */
 function sndChips(amount,allIn,delay,volScale,force){
@@ -2769,19 +2802,19 @@ function sndChips(amount,allIn,delay,volScale,force){
   var t0=SND.ctx.currentTime+(delay||0);
   var count=Math.max(3,Math.min(allIn?16:12,
     Math.round(3+Math.log(amount/20+1)/Math.LN2*2.2)));
-  var vol=(0.22+Math.min(0.23,amount/4000))*(volScale||1);
+  var vol=(0.15+Math.min(0.16,amount/6000))*(volScale||1);
   var t=t0;
   for(var i=0;i<count;i++){
     sndChipClack(t,vol*(0.75+Math.random()*0.5));
-    t+=0.026+Math.random()*0.04;
+    t+=0.034+Math.random()*0.045;
   }
-  if(allIn)sndTone(130,t0,0.28,"sine",0.34*(volScale||1),0.006,320,SND.sfxBus,58);
+  if(allIn)sndTone(130,t0,0.28,"sine",0.26*(volScale||1),0.006,320,SND.sfxBus,58);
 }
 function sndKnock(delay){
   if(!sndGate(function(){sndKnock(delay);}))return;
   var t0=SND.ctx.currentTime+(delay||0);
   [0,0.17].forEach(function(off){
-    sndTone(175,t0+off,0.11,"sine",0.46,0.004,700,SND.sfxBus,78);
+    sndTone(175,t0+off,0.11,"sine",0.38,0.004,700,SND.sfxBus,78);
     sndNoise(t0+off,0.045,0.12,"lowpass",800,400,0.8,SND.sfxBus);
   });
 }
@@ -2817,8 +2850,8 @@ function sndWinPot(amount){
   var count=Math.max(10,Math.min(24,Math.round(10+amount/160)));
   var t=t0;
   for(var i=0;i<count;i++){
-    sndChipClack(t,0.22+Math.random()*0.12);
-    t+=0.03+Math.random()*0.045;
+    sndChipClack(t,0.14+Math.random()*0.08);
+    t+=0.036+Math.random()*0.045;
   }
   [65,69,72].forEach(function(midi,i){
     var f=midiHz(midi);
@@ -2835,52 +2868,136 @@ function sndTtsSupported(){
   return typeof window!=="undefined"&&"speechSynthesis" in window
     &&typeof SpeechSynthesisUtterance!=="undefined";
 }
+/* 只准英文 voice：部機預設中文聲讀英文會支支聲，寧願唔讀。
+   lang 可能係 en-US、en_US、en-US-x-…，統一小寫連字號先比；
+   優先 en-US，其次 en-GB，再其他英文；冇英文 voice 回傳 null，
+   交俾下面彈字加提示音，唔會 fallback 用中文聲硬讀。 */
+function sndVoiceLang(v){
+  return String((v&&v.lang)||"").replace(/_/g,"-").toLowerCase();
+}
 function sndPickVoice(){
   if(!sndTtsSupported())return null;
   try{
-    var vs=window.speechSynthesis.getVoices()||[],i,v;
-    var en=vs.filter(function(x){return /^en([-_]|$)/i.test(x.lang||"");});
-    var pool=en.length?en:vs;
-    for(i=0;i<pool.length;i++){v=pool[i];
-      if(/^en[-_]US$/i.test(v.lang||""))return v;}
-    for(i=0;i<pool.length;i++){v=pool[i];
-      if(/^en[-_]GB$/i.test(v.lang||""))return v;}
-    for(i=0;i<pool.length;i++){if(pool[i].default)return pool[i];}
-    return pool[0]||null;
+    var vs=window.speechSynthesis.getVoices()||[];
+    var best=null,bestScore=-1;
+    vs.forEach(function(v){
+      var lang=sndVoiceLang(v),name=String(v.name||"");
+      var score=-1;
+      if(/^en-us(-|$)/.test(lang))score=100;
+      else if(/^en-gb(-|$)/.test(lang))score=92;
+      else if(/^en-(au|ca|nz|ie)(-|$)/.test(lang))score=84;
+      else if(/^en(-|$)/.test(lang))score=70;
+      else if(!lang&&/english/i.test(name))score=50;
+      if(score<0)return;               /* 非英文 voice 一律唔用 */
+      if(/google us english/i.test(name))score+=12;
+      else if(/samantha|zira|aria|jenny|daniel|serena|karen|moira|fiona/i.test(name))score+=6;
+      if(v.localService)score+=3;
+      if(v.default)score+=2;
+      if(score>bestScore){bestScore=score;best=v;}
+    });
+    return best;
   }catch(e){return null;}
 }
-/* 讀一句。回傳 true 即係真係讀咗（音效先需要錯開）。
-   排隊超過兩句就取消舊嘅讀最新嗰句，唔好越積越遲；
-   All in 係 priority，即刻插隊兼大聲啲、氣勢啲。
-   語音通話開咗人聲自動細聲，唔好同朋友講嘢撞聲。 */
-function sndAnnounce(text,opts){
-  opts=opts||{};
-  if(!opts.force&&!SND.announceOn)return false;
-  /* 未㩒過掣唔讀：有啲瀏覽器會將未解鎖嘅說話排隊，
-     之後一次過爆晒啲舊行動出嚟；㩒過任何掣之後就正常讀 */
-  if(!opts.force&&!SND.gestureSeen)return false;
-  if(!sndTtsSupported())return false;
+function sndVoicesLoaded(){
+  if(!sndTtsSupported())return true;
+  try{return (window.speechSynthesis.getVoices()||[]).length>0;}
+  catch(e){return true;}
+}
+/* voice 清單好多瀏覽器（尤其 Android）係遲啲先有：
+   未 load 好就等 voiceschanged／輪詢一陣先決定，
+   唔好一開波冇清單就當冇英文聲，或者亂揀預設中文聲。 */
+function sndWaitVoices(ms,cb){
+  if(sndVoicesLoaded()){cb();return;}
+  var done=false,poll=null,limit=null;
+  function finish(){
+    if(done)return; done=true;
+    try{window.speechSynthesis.removeEventListener("voiceschanged",finish);}catch(e){}
+    if(poll)clearInterval(poll);
+    if(limit)clearTimeout(limit);
+    cb();
+  }
+  poll=setInterval(function(){if(sndVoicesLoaded())finish();},120);
+  limit=setTimeout(finish,ms);
+  try{window.speechSynthesis.addEventListener("voiceschanged",finish);}catch(e){}
+}
+/* 金額讀英文數字（Bet two hundred），唔好俾語音引擎亂估數字 */
+function sndNumWords(n){
+  n=Math.round(Math.abs(+n||0));
+  if(n===0)return "zero";
+  var ones=["","one","two","three","four","five","six","seven","eight","nine",
+    "ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen",
+    "seventeen","eighteen","nineteen"];
+  var tens=["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
+  function under1000(x){
+    var parts=[];
+    if(x>=100){parts.push(ones[Math.floor(x/100)]+" hundred");x%=100;}
+    if(x>=20)parts.push(tens[Math.floor(x/10)]+(x%10?"-"+ones[x%10]:""));
+    else if(x>0)parts.push(ones[x]);
+    return parts.join(" ");
+  }
+  var parts=[];
+  if(n>=1000000){parts.push(under1000(Math.floor(n/1000000))+" million");n%=1000000;}
+  if(n>=1000){parts.push(under1000(Math.floor(n/1000))+" thousand");n%=1000;}
+  if(n>0)parts.push(under1000(n));
+  return parts.join(" ");
+}
+/* 冇英文 voice 嘅後備：畫面彈大字顯示行動 + 短促低音提示，
+   寧願唔讀都唔好用中文聲讀英文支支聲 */
+function sndShowActionPop(display,sub,ms){
+  var el=$("actionPop");
+  if(!el)return;
+  $("actionPopText").textContent=display;
+  var subEl=$("actionPopSub");
+  subEl.textContent=sub||"";
+  subEl.hidden=!sub;
+  el.hidden=false;
+  el.classList.remove("show");
+  void el.offsetWidth;               /* 重啟彈出動畫 */
+  el.classList.add("show");
+  if(SND.popTimer)clearTimeout(SND.popTimer);
+  SND.popTimer=setTimeout(function(){
+    el.classList.remove("show"); el.hidden=true;
+  },ms||1500);
+}
+function sndPromptTone(priority){
+  if(!sndGate(function(){sndPromptTone(priority);},true))return;
+  var t0=SND.ctx.currentTime;
+  sndTone(priority?587:494,t0,0.15,"sine",0.15,0.008,1600,SND.sfxBus);
+  sndTone(priority?880:698,t0+0.11,0.17,"sine",0.13,0.008,1800,SND.sfxBus);
+}
+function sndAnnounceFallback(text,opts){
+  var display=opts.display||text.replace(/!+$/,"").toUpperCase();
+  var sub="";
+  if(opts.force||!SND.fallbackNoted){
+    sub="部機冇英文語音，改用彈字加提示音";
+    SND.fallbackNoted=true;
+  }
+  sndShowActionPop(display,sub,opts.force?2200:1500);
+  sndPromptTone(!!opts.priority);
+  return true;
+}
+function sndSpeak(text,voice,opts){
   try{
     var synth=window.speechSynthesis;
-    /* 上一句讀咗好耐都未完（瀏覽器卡住）就重置，唔好永遠塞住 */
-    if(SND.speechQueue>0&&SND.speechAt
-       &&Date.now()-SND.speechAt>6000){
-      synth.cancel();
+    var cancelled=false;
+    /* 上一句讀咗好耐都未完（瀏覽器卡住）就重置，唔好永遠塞住；
+       排隊超過兩句或者 All in 就取消舊嘅讀最新嗰句 */
+    if(SND.speechQueue>0&&SND.speechAt&&Date.now()-SND.speechAt>6000){
+      synth.cancel(); cancelled=true;
       SND.speechGen++; SND.speechQueue=0;
     }
     if(opts.priority||SND.speechQueue>=2){
-      synth.cancel();
+      synth.cancel(); cancelled=true;
       SND.speechGen++; SND.speechQueue=0;
     }
     if(synth.paused)synth.resume();
     var u=new SpeechSynthesisUtterance(text);
-    var voice=SND.ttsVoice||sndPickVoice();
-    if(voice){SND.ttsVoice=voice;u.voice=voice;u.lang=voice.lang||"en-US";}
-    else u.lang="en-US";
-    u.rate=opts.rate||1.12;             /* 正常偏快，唔拖慢牌局 */
-    u.pitch=opts.pitch||1.0;
-    var vol=Math.max(0.25,SND.volume);
-    if(VOICE.on)vol*=0.35;
+    u.voice=voice;
+    u.lang=/^en-gb(-|$)/.test(sndVoiceLang(voice))?"en-GB":"en-US";
+    u.rate=opts.rate||1.0;              /* 正常速度，唔好快到含糊 */
+    u.pitch=opts.pitch||1.0;            /* 正常音高，唔好尖 */
+    var vol=Math.max(0.35,SND.volume);
+    if(VOICE.on)vol*=0.35;              /* 語音通話開咗人聲自動細聲 */
     u.volume=Math.max(0.05,Math.min(1,vol*(opts.priority?1:0.95)));
     var gen=SND.speechGen;
     SND.speechQueue++;
@@ -2890,36 +3007,70 @@ function sndAnnounce(text,opts){
     };
     u.onend=done; u.onerror=done;
     SND.speechAt=Date.now();
-    synth.speak(u);
+    /* Android Chrome cancel() 之後即刻 speak 有時會食咗成句，
+       隔一陣先讀穩陣啲 */
+    if(cancelled)
+      setTimeout(function(){try{synth.speak(u);}catch(e){done();}},80);
+    else synth.speak(u);
     return true;
   }catch(e){return false;}
 }
-/* 由 lastAction 變化讀行動；盲注／Ante 唔讀，免得開局好嘈 */
+/* 讀一句英文行動。回傳 true 即係有出聲或者有彈字提示（音效先需要錯開）。
+   未㩒過掣唔讀：有啲瀏覽器會將未解鎖嘅說話排隊，之後一次過爆晒。
+   每次重新揀 voice（唔信舊 cache），只准英文；voice 清單未 load 好
+   就等一陣；load 好都冇英文 voice 就彈字加提示音，唔硬讀。 */
+function sndAnnounce(text,opts){
+  opts=opts||{};
+  if(!opts.force&&!SND.announceOn)return false;
+  if(!opts.force&&!SND.gestureSeen)return false;
+  if(!sndTtsSupported())return sndAnnounceFallback(text,opts);
+  var voice=sndPickVoice();
+  if(voice){
+    SND.ttsVoice=voice; SND.voicesReady=true;
+    return sndSpeak(text,voice,opts);
+  }
+  SND.ttsVoice=null;
+  if(!sndVoicesLoaded()&&!opts.waited){
+    var retryOpts={force:opts.force,priority:opts.priority,rate:opts.rate,
+      pitch:opts.pitch,display:opts.display,waited:true};
+    sndWaitVoices(opts.waitMs||900,function(){
+      sndAnnounce(text,retryOpts);
+    });
+    return true;   /* 等緊 voice，籌碼聲照樣錯開少少 */
+  }
+  return sndAnnounceFallback(text,opts);
+}
+/* 由 lastAction 變化讀行動；盲注／Ante 唔讀，免得開局好嘈。
+   金額用英文數字讀（Bet two hundred），彈字後備就顯示數字。 */
 function sndAnnounceAction(before,now){
   var la=now.lastAction;
   if(!la||la===before.lastAction)return false;
   var m;
-  if(la==="過牌 Check")return sndAnnounce("Check");
-  if(la==="棄牌 Fold")return sndAnnounce("Fold");
+  if(la==="過牌 Check")return sndAnnounce("Check",{display:"CHECK"});
+  if(la==="棄牌 Fold")return sndAnnounce("Fold",{display:"FOLD"});
   if((m=la.match(/^All-in (?:跟注 )?([\d,]+)$/)))
-    return sndAnnounce("All in! "+m[1].replace(/,/g,""),
-      {priority:true,rate:1.05,pitch:1.15});
+    return sndAnnounce("All in! "+sndNumWords(+m[1].replace(/,/g,"")),
+      {priority:true,rate:0.98,pitch:1.05,display:"ALL IN "+m[1]});
   if((m=la.match(/^落注 Bet ([\d,]+)$/)))
-    return sndAnnounce("Bet "+m[1].replace(/,/g,""));
+    return sndAnnounce("Bet "+sndNumWords(+m[1].replace(/,/g,"")),
+      {display:"BET "+m[1]});
   if((m=la.match(/^加注 Raise ([\d,]+)$/)))
-    return sndAnnounce("Raise "+m[1].replace(/,/g,""));
-  if(/^跟注 Call /.test(la))return sndAnnounce("Call");
+    return sndAnnounce("Raise "+sndNumWords(+m[1].replace(/,/g,"")),
+      {display:"RAISE "+m[1]});
+  if(/^跟注 Call /.test(la))return sndAnnounce("Call",{display:"CALL"});
   return false;
 }
-/* 「試聲」掣：即刻試籌碼聲加人聲，唔受開關影響（唔改設定），
-   用戶一㩒就知部機出唔出到聲 */
+/* 「試聲」掣：即刻試籌碼聲加人聲，唔受開關影響（唔改設定）。
+   等 voice 清單 load 好先讀，讀清楚一句英文；
+   部機真係冇英文 voice 就彈大字加提示音，唔會支支聲。 */
 function sndTestSound(){
   SND.gestureSeen=true;
   sndUnlock();
-  sndChips(300,false,0.03,1,true);
+  sndChips(300,false,0.03,0.9,true);
   setTimeout(function(){
-    sndAnnounce("Check! Bet 200! All in!",
-      {force:true,priority:true,rate:1.1,pitch:1.1});
+    sndAnnounce("Check. Bet two hundred. All in.",
+      {force:true,priority:true,rate:1.0,pitch:1.0,waitMs:1800,
+       display:"CHECK · BET 200 · ALL IN"});
   },550);
 }
 /* ---- 靠狀態差異偵測行動，播相應音效 ---- */
@@ -3017,7 +3168,7 @@ function sndInitUI(){
     SND.gestureSeen=true;
     SND.announceOn=!SND.announceOn;
     sndSavePrefs(); sndRenderControls();
-    if(SND.announceOn)sndAnnounce("Check");   /* 即刻讀一句確認有聲 */
+    if(SND.announceOn)sndAnnounce("Check",{display:"CHECK"});   /* 即刻讀一句確認有聲 */
     else if(sndTtsSupported()){
       try{window.speechSynthesis.cancel();
         SND.speechGen++;SND.speechQueue=0;}catch(e){}
@@ -3034,8 +3185,10 @@ function sndInitUI(){
   if(sndTtsSupported()){
     try{
       SND.ttsVoice=sndPickVoice();
+      SND.voicesReady=sndVoicesLoaded();
       window.speechSynthesis.addEventListener("voiceschanged",function(){
-        SND.ttsVoice=sndPickVoice();
+        SND.ttsVoice=sndPickVoice();   /* 只揀英文，冇就 null 行彈字後備 */
+        SND.voicesReady=sndVoicesLoaded();
       });
     }catch(e){}
   }
@@ -4815,7 +4968,8 @@ var DrawmahaMP={HostCore:HostCore,eval5:eval5,bestOmaha:bestOmaha,
     VOICE:VOICE,joinVoice:joinVoice,leaveVoice:leaveVoice,toggleMute:toggleMute,
     SND:SND,sndObserve:sndObserve,sndStartMusic:sndStartMusic,
     sndStopMusic:sndStopMusic,sndChips:sndChips,sndUnlock:sndUnlock,
-    sndAnnounce:sndAnnounce,sndTestSound:sndTestSound}};
+    sndAnnounce:sndAnnounce,sndTestSound:sndTestSound,
+    sndPickVoice:sndPickVoice,sndNumWords:sndNumWords}};
 if(typeof window!=="undefined")window.DrawmahaMP=DrawmahaMP;
 if(typeof document!=="undefined"&&document.getElementById&&document.getElementById("entryPanel")){
   initUI();
