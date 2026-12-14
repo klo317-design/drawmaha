@@ -56,6 +56,14 @@
   .ghost-btn{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;
     padding:8px 16px;font-weight:700;font-size:.95rem}
   .ghost-btn:hover{border-color:var(--gold)}
+  .sound-bar{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;padding:4px 8px 4px 4px}
+  .sound-btn{background:transparent;color:var(--muted);border:1px solid transparent;border-radius:999px;
+    padding:6px 12px;font-weight:800;font-size:.9rem;min-height:36px;white-space:nowrap}
+  .sound-btn[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink)}
+  .sound-btn:hover{border-color:var(--gold)}
+  .sound-vol{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.85rem;color:var(--muted)}
+  .sound-vol input[type=range]{width:84px;height:28px;accent-color:var(--gold);cursor:pointer}
   .notice{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:10px 14px;
     font-size:.94rem;line-height:1.6;margin-bottom:12px}
   .notice b{color:var(--accent)}
@@ -331,10 +339,15 @@
   <header class="top">
     <h1>Drawmaha<span class="sub">多人版 · 同朋友上網一齊玩</span></h1>
     <div class="spacer"></div>
+    <span class="sound-bar" role="group" aria-label="音樂同音效">
+      <button class="sound-btn" id="musicToggleBtn" type="button" aria-pressed="true" title="背景音樂：輕爵士 lounge，㩒掣先開始播">♪ 音樂：開</button>
+      <button class="sound-btn" id="sfxToggleBtn" type="button" aria-pressed="true" title="音效：籌碼、敲枱、派牌聲">音效：開</button>
+      <label class="sound-vol">音量<input id="soundVolume" type="range" min="0" max="100" step="5" value="70" aria-label="音樂同音效音量"></label>
+    </span>
     <span class="pill"><span class="dot" id="connDot"></span><span id="connText">未連接</span></span>
   </header>
 
-  <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結就會<b>自動入房</b>，唔使打房號、唔使 copy 邀請碼。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 7 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。<b>房主個瀏覽器要保持開住先玩到</b>，房主離開房間就會結束。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
+  <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結就會<b>自動入房</b>，唔使打房號、唔使 copy 邀請碼。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 7 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。右上角有<b>背景音樂</b>（輕爵士 lounge，第一次㩒掣就會開始播）同<b>音效</b>開關加音量，bet 嗰陣有籌碼聲、check 有敲枱聲；開咗語音音樂會自動細聲啲。<b>房主個瀏覽器要保持開住先玩到</b>，房主離開房間就會結束。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
 
   <section class="panel" id="entryPanel" aria-label="開房或入房">
     <h2>入名，開房或者入房</h2>
@@ -2164,6 +2177,7 @@ function renderGame(view){
   $("log").innerHTML=view.log.map(function(m){return "<li>"+esc(m)+"</li>";}).join("");
 }
 function handleView(view){
+  sndObserve(view);
   NET.view=view;
   NET.joined=true;
   clearTimeout(NET.joinTimer);
@@ -2276,6 +2290,7 @@ function startLevelMeter(){
       VOICE.levels[seatId]=analyserLevel(VOICE.peers[seatId].analyser);
     });
     updateSpeakingChips();
+    if(typeof sndUpdateDuck==="function")sndUpdateDuck();
   },150);
 }
 function stopLevelMeter(){
@@ -2450,6 +2465,7 @@ function joinVoice(){
       if(seatId!==mySeatId())offerVoiceTo(seatId);
     });
     startLevelMeter();
+    if(typeof sndUpdateDuck==="function")sndUpdateDuck();
     if(NET.view)renderVoice(NET.view);
     voiceStatus("語音連接中，綠點即係講緊嘢。");
   }).catch(function(err){
@@ -2481,6 +2497,7 @@ function stopVoiceLocal(notify){
   VOICE.joining=false;
   VOICE.myAnalyser=null;
   stopLevelMeter();
+  if(typeof sndUpdateDuck==="function")sndUpdateDuck();
 }
 function leaveVoice(){
   stopVoiceLocal(true);
@@ -2496,6 +2513,368 @@ function toggleMute(){
   sendIntent({type:"voice",on:true,muted:VOICE.muted});
   if(NET.view)renderVoice(NET.view);
   voiceStatus(VOICE.muted?"你而家靜音中，朋友聽唔到你。":"已取消靜音，朋友聽到你。");
+}
+
+/* ---------- 音樂 + 音效（全部 Web Audio 即時合成，零外部音檔） ----------
+   背景音樂：輕爵士 lounge 循環（電鋼琴 comping + walking bass +
+   刷鼓 + 鐵片琴旋律），低音量；瀏覽器唔俾自動播，要用戶第一次
+   㩒掣／撳鍵先開始。音效：bet/call/raise/all-in 籌碼聲（金額越大
+   越密越響）、check 敲枱、fold／派牌／換牌／開公共牌嘅牌聲、
+   贏池收籌碼聲。靠比較前後兩份同步狀態偵測邊個做咗咩行動，
+   所以自己、朋友同 bot 嘅行動都聽到。開咗語音音樂自動收細，
+   有人講嘢再細啲。開關同音量記喺呢部機（localStorage），
+   單檔放 GitHub Pages 都自給自足。 */
+var SND={
+  ctx:null,master:null,musicBus:null,duckGain:null,sfxBus:null,noiseBuf:null,
+  musicOn:true,sfxOn:true,volume:0.7,
+  playing:false,timer:null,barIndex:0,nextBarTime:0,prev:null,gestureArmed:false
+};
+function sndLoadPrefs(){
+  try{
+    var raw=window.localStorage&&window.localStorage.getItem("drawmaha-sound-v1");
+    if(!raw)return;
+    var p=JSON.parse(raw);
+    if(typeof p.musicOn==="boolean")SND.musicOn=p.musicOn;
+    if(typeof p.sfxOn==="boolean")SND.sfxOn=p.sfxOn;
+    if(typeof p.volume==="number"&&p.volume>=0&&p.volume<=1)SND.volume=p.volume;
+  }catch(e){/* 冇得存就用預設，唔影響遊戲 */}
+}
+function sndSavePrefs(){
+  try{
+    if(window.localStorage)
+      window.localStorage.setItem("drawmaha-sound-v1",JSON.stringify(
+        {musicOn:SND.musicOn,sfxOn:SND.sfxOn,volume:SND.volume}));
+  }catch(e){}
+}
+function sndEnsureCtx(){
+  if(SND.ctx){
+    if(SND.ctx.resume)SND.ctx.resume().catch(function(){});
+    return SND.ctx;
+  }
+  var ctx=ensureAudioCtx();           /* 同語音共用同一個 AudioContext */
+  if(!ctx)return null;
+  SND.ctx=ctx;
+  var comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-20; comp.ratio.value=6;
+  comp.connect(ctx.destination);
+  SND.master=ctx.createGain();
+  SND.master.gain.value=SND.volume;
+  SND.master.connect(comp);
+  SND.duckGain=ctx.createGain();
+  SND.duckGain.gain.value=0;
+  SND.duckGain.connect(SND.master);
+  SND.musicBus=ctx.createGain();
+  SND.musicBus.gain.value=0.5;
+  SND.musicBus.connect(SND.duckGain);
+  SND.sfxBus=ctx.createGain();
+  SND.sfxBus.gain.value=0.9;
+  SND.sfxBus.connect(SND.master);
+  var len=ctx.sampleRate;
+  SND.noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate);
+  var data=SND.noiseBuf.getChannelData(0);
+  for(var i=0;i<len;i++)data[i]=Math.random()*2-1;
+  return ctx;
+}
+function sndDuckTarget(){
+  if(!VOICE.on)return 1;
+  var speaking=false;
+  Object.keys(VOICE.levels).forEach(function(seatId){
+    if((VOICE.levels[seatId]||0)>0.025)speaking=true;
+  });
+  return speaking?0.12:0.3;
+}
+function sndUpdateDuck(){
+  if(!SND.ctx||!SND.duckGain)return;
+  var target=SND.playing?sndDuckTarget():0;
+  var t=SND.ctx.currentTime;
+  SND.duckGain.gain.cancelScheduledValues(t);
+  SND.duckGain.gain.setTargetAtTime(target,t,0.25);
+}
+function midiHz(m){return 440*Math.pow(2,(m-69)/12);}
+/* 一個音：振盪器 + 低通 + 包絡，dest 係 musicBus 或 sfxBus */
+function sndTone(freq,t,dur,type,peak,attack,filterFreq,dest,slideTo){
+  var ctx=SND.ctx;
+  var osc=ctx.createOscillator(),g=ctx.createGain();
+  osc.type=type; osc.frequency.setValueAtTime(freq,t);
+  if(slideTo)osc.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t+attack);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  var node=g;
+  if(filterFreq){
+    var f=ctx.createBiquadFilter();
+    f.type="lowpass"; f.frequency.value=filterFreq;
+    g.connect(f); node=f;
+  }
+  osc.connect(g); node.connect(dest);
+  osc.start(t); osc.stop(t+dur+0.05);
+}
+function sndNoise(t,dur,peak,filterType,freqFrom,freqTo,q,dest){
+  var ctx=SND.ctx;
+  var src=ctx.createBufferSource();
+  src.buffer=SND.noiseBuf; src.loop=true;
+  var f=ctx.createBiquadFilter();
+  f.type=filterType; f.Q.value=q||0.8;
+  f.frequency.setValueAtTime(freqFrom,t);
+  if(freqTo&&freqTo!==freqFrom)
+    f.frequency.exponentialRampToValueAtTime(freqTo,t+dur);
+  var g=ctx.createGain();
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t+Math.min(0.03,dur*0.3));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(dest);
+  src.start(t,Math.random()*0.5); src.stop(t+dur+0.05);
+}
+/* ---- 背景音樂：8 小節 I–vi–ii–V 輕爵士循環（F 大調） ---- */
+var SND_BPM=92;
+var SND_BARS=[
+  /* Fmaj9 */ {bass:[41,45,48,49],chord:[57,60,64,67],
+    mel:[[0,69],[1.67,67],[3,65]]},
+  /* Dm7 */   {bass:[38,41,45,42],chord:[53,57,60,64],
+    mel:[[0.67,69],[2,65]]},
+  /* Gm7 */   {bass:[43,46,50,47],chord:[58,62,65,69],
+    mel:[[0,70],[1.67,69],[3.67,67]]},
+  /* C9 */    {bass:[36,40,43,47],chord:[52,58,62,67],
+    mel:[[0,67],[2.67,64]]},
+  /* Fmaj9 */ {bass:[41,48,45,49],chord:[57,60,64,69],
+    mel:[[0,72],[1.67,69],[3,67]]},
+  /* D7 */    {bass:[38,42,45,42],chord:[54,57,60,64],
+    mel:[[0.67,66],[2,69]]},
+  /* Gm7 */   {bass:[43,50,46,47],chord:[58,62,65,69],
+    mel:[[0,70],[2,69],[3.67,65]]},
+  /* C9 */    {bass:[36,43,40,44],chord:[52,58,62,64],
+    mel:[[0,64],[1.67,62],[3,60]]}
+];
+var SND_COMP=[[0,2.67],[1.67,3.67],[0,1.67,3],[2.67]];
+function sndRhodes(midi,t,peak){
+  var f=midiHz(midi);
+  sndTone(f,t,1.6,"sine",peak,0.008,2600,SND.musicBus);
+  sndTone(f*2,t,0.7,"sine",peak*0.32,0.005,3200,SND.musicBus);
+  sndTone(f*3.01,t,0.25,"triangle",peak*0.1,0.004,3800,SND.musicBus);
+}
+function sndVibes(midi,t,peak){
+  var f=midiHz(midi);
+  sndTone(f,t,1.8,"sine",peak,0.006,3400,SND.musicBus);
+  sndTone(f*3.98,t,0.5,"sine",peak*0.14,0.004,5200,SND.musicBus);
+}
+function sndScheduleBar(barIdx,t0){
+  var spb=60/SND_BPM,bar=SND_BARS[barIdx%SND_BARS.length],i;
+  /* walking bass：四分音符 */
+  for(i=0;i<4;i++){
+    var bt=t0+i*spb;
+    sndTone(midiHz(bar.bass[i]),bt,spb*0.92,"triangle",0.20,0.012,520,SND.musicBus);
+    sndTone(midiHz(bar.bass[i]),bt,spb*0.92,"sine",0.16,0.012,420,SND.musicBus);
+  }
+  /* 電鋼琴 comping（swing 節奏） */
+  var comp=SND_COMP[barIdx%SND_COMP.length];
+  comp.forEach(function(beat){
+    bar.chord.forEach(function(midi){
+      sndRhodes(midi,t0+beat*spb,0.055);
+    });
+  });
+  /* 鐵片琴旋律，疏疏落落 */
+  bar.mel.forEach(function(note){
+    sndVibes(note[1],t0+note[0]*spb,0.075);
+  });
+  /* 刷鼓：2、4 拍刷聲 + swing 八分輕刷 + 羽毛腳鼓 */
+  sndNoise(t0+1*spb,0.22,0.05,"bandpass",5200,3800,0.7,SND.musicBus);
+  sndNoise(t0+3*spb,0.22,0.05,"bandpass",5200,3800,0.7,SND.musicBus);
+  [0.67,1.67,2.67,3.67].forEach(function(beat){
+    sndNoise(t0+beat*spb,0.09,0.022,"highpass",6800,6800,0.7,SND.musicBus);
+  });
+  sndTone(96,t0,0.16,"sine",0.10,0.006,240,SND.musicBus,52);
+  sndTone(96,t0+2*spb,0.16,"sine",0.07,0.006,240,SND.musicBus,52);
+}
+function sndMusicTick(){
+  if(!SND.playing||!SND.ctx)return;
+  var barDur=4*60/SND_BPM;
+  while(SND.nextBarTime<SND.ctx.currentTime+0.4){
+    sndScheduleBar(SND.barIndex,SND.nextBarTime);
+    SND.barIndex++;
+    SND.nextBarTime+=barDur;
+  }
+}
+function sndStartMusic(){
+  if(SND.playing||!SND.musicOn)return;
+  var ctx=sndEnsureCtx();
+  if(!ctx)return;
+  SND.playing=true;
+  SND.barIndex=0;
+  SND.nextBarTime=ctx.currentTime+0.08;
+  sndMusicTick();
+  SND.timer=setInterval(sndMusicTick,120);
+  sndUpdateDuck();
+}
+function sndStopMusic(){
+  SND.playing=false;
+  if(SND.timer)clearInterval(SND.timer);
+  SND.timer=null;
+  sndUpdateDuck();                    /* duckGain 淡出，已排音符自然收尾 */
+}
+/* ---- 音效 ---- */
+function sndReady(){return SND.sfxOn&&SND.ctx&&SND.ctx.state==="running";}
+function sndChipClack(t,vol){
+  sndNoise(t,0.05,vol,"bandpass",2600+Math.random()*2600,3200,7,SND.sfxBus);
+  sndTone(3900+Math.random()*1900,t,0.035,"sine",vol*0.32,0.002,7000,SND.sfxBus);
+}
+function sndChips(amount,allIn,delay){
+  if(!sndReady())return;
+  var t0=SND.ctx.currentTime+(delay||0);
+  var count=Math.max(3,Math.min(allIn?16:12,
+    Math.round(3+Math.log(amount/20+1)/Math.LN2*2.2)));
+  var vol=0.13+Math.min(0.17,amount/5000);
+  var t=t0;
+  for(var i=0;i<count;i++){
+    sndChipClack(t,vol*(0.75+Math.random()*0.5));
+    t+=0.026+Math.random()*0.04;
+  }
+  if(allIn)sndTone(130,t0,0.28,"sine",0.30,0.006,320,SND.sfxBus,58);
+}
+function sndKnock(delay){
+  if(!sndReady())return;
+  var t0=SND.ctx.currentTime+(delay||0);
+  [0,0.17].forEach(function(off){
+    sndTone(175,t0+off,0.11,"sine",0.42,0.004,700,SND.sfxBus,78);
+    sndNoise(t0+off,0.045,0.10,"lowpass",800,400,0.8,SND.sfxBus);
+  });
+}
+function sndCardSwish(t,vol,up){
+  sndNoise(t,0.19,vol,"bandpass",up?850:2500,up?2600:800,1.1,SND.sfxBus);
+}
+function sndDeal(){
+  if(!sndReady())return;
+  var t0=SND.ctx.currentTime;
+  for(var i=0;i<5;i++)sndCardSwish(t0+i*0.1,0.16,true);
+}
+function sndBoardCards(n,delay){
+  if(!sndReady())return;
+  var t0=SND.ctx.currentTime+(delay||0);
+  for(var i=0;i<n;i++)sndCardSwish(t0+i*0.13,0.20,true);
+  sndTone(150,t0+n*0.13,0.1,"sine",0.16,0.004,600,SND.sfxBus,82);
+}
+function sndFold(){
+  if(!sndReady())return;
+  var t0=SND.ctx.currentTime;
+  sndCardSwish(t0,0.18,false);
+  sndTone(140,t0+0.13,0.09,"sine",0.13,0.004,550,SND.sfxBus,80);
+}
+function sndDrawCards(count){
+  if(!sndReady())return;
+  var t0=SND.ctx.currentTime;
+  if(count===0){sndKnock(0);return;}   /* 唔換牌：敲一敲枱 */
+  for(var i=0;i<count;i++)sndCardSwish(t0+i*0.11,0.15,i%2===0);
+}
+function sndWinPot(amount){
+  if(!sndReady())return;
+  var t0=SND.ctx.currentTime+0.25;
+  var count=Math.max(10,Math.min(24,Math.round(10+amount/160)));
+  var t=t0;
+  for(var i=0;i<count;i++){
+    sndChipClack(t,0.15+Math.random()*0.1);
+    t+=0.03+Math.random()*0.045;
+  }
+  [65,69,72].forEach(function(midi,i){
+    var f=midiHz(midi);
+    sndTone(f,t0+0.35+i*0.13,1.1,"sine",0.06,0.006,3400,SND.sfxBus);
+    sndTone(f*3.98,t0+0.35+i*0.13,0.35,"sine",0.01,0.004,5200,SND.sfxBus);
+  });
+}
+function sndCardTick(){
+  if(!sndReady())return;
+  sndCardSwish(SND.ctx.currentTime,0.07,true);
+}
+/* ---- 靠狀態差異偵測行動，播相應音效 ---- */
+function sndSnapshot(view){
+  if(!view||!view.game)return{handNo:view?view.handNo:0,game:null};
+  var G=view.game,players={};
+  G.players.forEach(function(pl){
+    players[pl.seatId]={bet:pl.bet,totalBet:pl.totalBet,folded:pl.folded,
+      allIn:pl.allIn,lastAction:pl.lastAction||"",
+      drawCount:pl.drawCount,drawCount2:pl.drawCount2};
+  });
+  return{handNo:view.handNo,game:{stage:G.stage,boardLen:G.board.length,
+    pot:G.pot,result:!!G.result,totalPot:G.result?G.result.totalPot:0,
+    oneOpenSeat:G.oneOpen?G.oneOpen.seatId:null,players:players}};
+}
+function sndObserve(view){
+  var prev=SND.prev,cur=sndSnapshot(view);
+  SND.prev=cur;
+  if(!prev||!cur.game)return;          /* 第一次收到狀態（入房／重連）唔播 */
+  if(!prev.game||cur.handNo!==prev.handNo){
+    /* 新一局：派牌聲，之後盲注／Ante 籌碼聲，Ante 模式連 Flop 一齊開 */
+    sndDeal();
+    var posted=0;
+    Object.keys(cur.game.players).forEach(function(seatId){
+      posted+=cur.game.players[seatId].totalBet;
+    });
+    if(posted>0)sndChips(posted,false,0.55);
+    if(cur.game.boardLen>=3)sndBoardCards(cur.game.boardLen,0.75);
+    return;
+  }
+  var p=prev.game,c=cur.game;
+  if(c.boardLen>p.boardLen)sndBoardCards(c.boardLen-p.boardLen,0);
+  if(c.oneOpenSeat&&c.oneOpenSeat!==p.oneOpenSeat)sndBoardCards(1,0);
+  var betDiff=0,newAllIn=false;
+  Object.keys(c.players).forEach(function(seatId){
+    var before=p.players[seatId],now=c.players[seatId];
+    if(!before)return;
+    if(now.bet>before.bet){
+      betDiff+=now.bet-before.bet;
+      if(now.allIn&&!before.allIn)newAllIn=true;
+    }
+    if(now.folded&&!before.folded)sndFold();
+    if(now.lastAction==="過牌 Check"&&before.lastAction!=="過牌 Check")sndKnock(0);
+    if(before.drawCount===null&&now.drawCount!==null)sndDrawCards(now.drawCount);
+    if((before.drawCount2===null||before.drawCount2===undefined)
+      &&now.drawCount2!==null&&now.drawCount2!==undefined)
+      sndDrawCards(now.drawCount2);
+  });
+  if(betDiff>0)sndChips(betDiff,newAllIn,0);
+  if(c.stage==="showdown"&&p.stage!=="showdown")sndBoardCards(2,0);
+  if(c.result&&!p.result)sndWinPot(c.totalPot);
+}
+/* ---- 控制掣 ---- */
+function sndRenderControls(){
+  var m=$("musicToggleBtn"),s=$("sfxToggleBtn"),v=$("soundVolume");
+  if(m){m.textContent="♪ 音樂："+(SND.musicOn?"開":"關");
+    m.setAttribute("aria-pressed",String(SND.musicOn));}
+  if(s){s.textContent="音效："+(SND.sfxOn?"開":"關");
+    s.setAttribute("aria-pressed",String(SND.sfxOn));}
+  if(v)v.value=Math.round(SND.volume*100);
+}
+function sndInitUI(){
+  sndLoadPrefs();
+  sndRenderControls();
+  var m=$("musicToggleBtn"),s=$("sfxToggleBtn"),v=$("soundVolume");
+  if(m)m.addEventListener("click",function(){
+    SND.musicOn=!SND.musicOn;
+    sndSavePrefs(); sndRenderControls();
+    if(SND.musicOn)sndStartMusic(); else sndStopMusic();
+  });
+  if(s)s.addEventListener("click",function(){
+    SND.sfxOn=!SND.sfxOn;
+    sndSavePrefs(); sndRenderControls();
+    if(SND.sfxOn){sndEnsureCtx();sndChips(120,false,0.03);}
+  });
+  if(v)v.addEventListener("input",function(){
+    SND.volume=Math.max(0,Math.min(1,(+v.value)/100));
+    sndSavePrefs();
+    if(SND.master)SND.master.gain.setTargetAtTime(
+      SND.volume,SND.ctx.currentTime,0.03);
+  });
+  /* 瀏覽器唔俾自動播：第一次㩒掣／撳鍵先開聲（㩒音樂掣本身除外，
+     免得想關嗰陣先俾佢開一開） */
+  function firstGesture(e){
+    if(e&&e.target&&e.target.closest&&e.target.closest("#musicToggleBtn"))return;
+    if(SND.musicOn)sndStartMusic();
+    else if(SND.sfxOn)sndEnsureCtx();
+    if(SND.ctx&&SND.ctx.state==="running"){
+      document.removeEventListener("pointerdown",firstGesture,true);
+      document.removeEventListener("keydown",firstGesture,true);
+    }
+  }
+  document.addEventListener("pointerdown",firstGesture,true);
+  document.addEventListener("keydown",firstGesture,true);
 }
 
 /* ---------- 連接層：自己寫嘅 WebRTC（唔靠 CDN library） ----------
@@ -3942,6 +4321,7 @@ function cancelConnecting(){
   setConn("未連接","");
 }
 function leaveRoom(){
+  SND.prev=null;
   NET.intentionalLeave=true;
   NET.attemptSeq++;
   stopVoiceLocal(true);
@@ -3974,6 +4354,7 @@ function leaveRoom(){
 
 /* ---------- events ---------- */
 function initUI(){
+  sndInitUI();
   var params=new URLSearchParams(window.location.search);
   var roomParam=params.get("room");
   var hashMatch=String(window.location.hash||"").match(/m=(DMH1G?\.[A-Za-z0-9\-_]+)/);
@@ -4138,6 +4519,7 @@ function initUI(){
         }
       }
       LOCAL.selected[idx]=!LOCAL.selected[idx];
+      sndCardTick();
       renderGame(view);
       return;
     }
@@ -4173,7 +4555,8 @@ function initUI(){
       return;
     }
     var topQuick=e.target.closest("[data-topup-quick]");
-    if(topQuick){sendIntent({type:"topup",amount:+topQuick.getAttribute("data-topup-quick")});return;}
+    if(topQuick){sndChips(+topQuick.getAttribute("data-topup-quick"),false,0);
+      sendIntent({type:"topup",amount:+topQuick.getAttribute("data-topup-quick")});return;}
     var topStep=e.target.closest("[data-topup-step]");
     if(topStep){
       LOCAL.topupAmount=Math.max(TOPUP_UNIT,Math.min(TOPUP_MAX,
@@ -4184,6 +4567,7 @@ function initUI(){
       return;
     }
     if(e.target.closest("[data-topup-confirm]")){
+      sndChips(LOCAL.topupAmount,false,0);
       sendIntent({type:"topup",amount:LOCAL.topupAmount});return;
     }
     var botTop=e.target.closest("[data-bot-topup]");
@@ -4243,7 +4627,9 @@ var DrawmahaMP={HostCore:HostCore,eval5:eval5,bestOmaha:bestOmaha,
     createRoom:createRoom,joinRoom:joinRoom,cancelConnecting:cancelConnecting,
     createManualRoom:createManualRoom,joinManual:joinManual,
     generateManualInvite:generateManualInvite,completeManualReply:completeManualReply,
-    VOICE:VOICE,joinVoice:joinVoice,leaveVoice:leaveVoice,toggleMute:toggleMute}};
+    VOICE:VOICE,joinVoice:joinVoice,leaveVoice:leaveVoice,toggleMute:toggleMute,
+    SND:SND,sndObserve:sndObserve,sndStartMusic:sndStartMusic,
+    sndStopMusic:sndStopMusic,sndChips:sndChips}};
 if(typeof window!=="undefined")window.DrawmahaMP=DrawmahaMP;
 if(typeof document!=="undefined"&&document.getElementById&&document.getElementById("entryPanel")){
   initUI();
