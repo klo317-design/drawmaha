@@ -14,7 +14,7 @@
      牽線只交換 SDP／ICE，遊戲資料瀏覽器之間 DTLS 加密直連
      （直連唔通先經 TURN 中繼，內容仍然加密）；
      每個階段都有 timeout，唔會卡死喺開房中。
-     呢版係放 GitHub Pages 俾朋友撳邀請連結自動入房嘅完整版。 -->
+     呢版係放 GitHub Pages 俾朋友撳邀請連結入房嘅完整版：連結預填房號同下一個預設名，朋友改好名㩒「加入房間」先入房。 -->
 <style>
   :root{
     color-scheme: light dark;
@@ -91,6 +91,8 @@
   .panel h3{margin:0 0 9px;font-size:1.02rem}
   .muted{color:var(--muted);line-height:1.6;font-size:.94rem}
   .error{color:var(--danger);font-weight:800;line-height:1.55;min-height:1.4em;margin-top:8px}
+  .entry-info{color:var(--accent);font-weight:800;line-height:1.55;margin-top:10px}
+  .entry-info:empty{display:none}
   .entry-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
   .field label{display:block;font-weight:900;margin-bottom:6px}
   .field input{width:100%;background:var(--input);color:var(--ink);border:1.5px solid var(--line);
@@ -118,6 +120,16 @@
   .tag.wait{background:transparent;border:1.5px dashed var(--gold);color:var(--accent)}
   .kick-btn{border:1.5px solid var(--danger);color:var(--danger);background:transparent;border-radius:999px;
     padding:4px 12px;font-weight:800;font-size:.85rem}
+  .rename-box{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+  .rename-box label{display:block;font-weight:900;margin-bottom:6px}
+  .rename-row{display:flex;gap:8px;flex-wrap:wrap}
+  .rename-row input{flex:1 1 180px;min-width:0;background:var(--input);color:var(--ink);
+    border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;font-size:1.02rem;min-height:44px}
+  .rename-row input:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+  .rename-row button{flex:none}
+  .rename-status{color:var(--muted);font-weight:700;line-height:1.55;margin-top:6px}
+  .rename-status:empty{display:none}
+  .rename-status.err{color:var(--danger)}
   details.settings-box{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
   details.settings-box summary{cursor:pointer;font-weight:900;font-size:1.02rem;min-height:38px;display:flex;align-items:center}
   .settings{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:8px}
@@ -398,7 +410,7 @@
 
   <details class="panel howto-box" id="howtoBox">
     <summary>玩法<span class="howto-hint">點玩 · 規則 · 連接說明，㩒嚟展開</span></summary>
-    <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結就會<b>自動入房</b>，唔使打房號、唔使 copy 邀請碼。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 8 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有低沉籌碼聲、check 有敲枱聲，仲有預錄英文人聲報 Check／Bet／Call／Raise／All in／Fold，贏池收籌碼嗰陣會講「Nice hand, sir!」，金額會彈大字顯示（例如 BET 200）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主出咗去唔使驚</b>：refresh／閂頁再入返同一房號，房主身份會自動恢復（同一房號、座位同籌碼保留，朋友會自動重新連入返自己個位）；入返主頁見到「恢復房主身份」㩒一下都得。真係開唔返就㩒「重新開房」開新房俾新連結朋友。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
+    <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結會<b>預填房號同下一個預設名</b>，入房前可以改名，改好㩒「<b>加入房間</b>」先入房，唔使打房號、唔使 copy 邀請碼。入房後喺大堂都可以改名，改完同步俾所有人。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。最多 <b>5 位真人</b>（連房主），枱面最多 8 人，唔夠真人用 bot 補位。入房後有<b>聊天室</b>打字同<b>語音</b>（㩒「加入語音」先會開咪）。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有低沉籌碼聲、check 有敲枱聲，仲有預錄英文人聲報 Check／Bet／Call／Raise／All in／Fold，贏池收籌碼嗰陣會講「Nice hand, sir!」，金額會彈大字顯示（例如 BET 200）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主出咗去唔使驚</b>：refresh／閂頁再入返同一房號，房主身份會自動恢復（同一房號、座位同籌碼保留，朋友會自動重新連入返自己個位）；入返主頁見到「恢復房主身份」㩒一下都得。真係開唔返就㩒「重新開房」開新房俾新連結朋友。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
     <h3 class="howto-sub">玩法規則</h3>
       <div class="rules-body">
         <p>Drawmaha 又叫 Dramaha，北歐叫 <b>Sviten Special</b>，係五張 Omaha 同五張換牌（5-Card Draw）嘅合體，玩 Pot-Limit。</p>
@@ -411,7 +423,7 @@
           <li><b>Pre-deal</b>：開咗就喺換牌前預先抽起 Turn/River，唔會係棄牌；唔開就到時先派，唔夠牌會洗棄牌堆，Turn/River 有機會係人哋唔要嗰啲。</li>
           <li><b>籌碼</b>：房主 set 每人起始籌碼（500 倍數），真人同 bot 同額開始。任何時候都可以 top up 自己籌碼，每次以 500 做單位（500／1000／2000…），即時加到 stack，只影響之後下注，唔影響本局已下注額同 side pot；如果你已經 all-in，top up 嘅籌碼要下一局先用得。房主亦可以幫 bot top up，或者開自動補碼。</li>
           <li><b>斷線</b>：玩家斷線會喺枱面顯示，輪到佢嗰陣等一陣先自動棄牌／唔換牌；用返同一個名入返同一房號可以重連返自己個位。手動連接嘅朋友斷線，要叫房主再俾一個新邀請碼，用返同一個名入返。房主 refresh／出咗去再入返同一房號會自動恢復房主身份（同一房號、座位同籌碼保留；進行中嗰局會退回下注、返大堂再開），朋友唔使㩒任何掣會自動重新連入返自己個位。房主入返主頁亦可以㩒「恢復房主身份」接管返間房，開唔返就㩒「重新開房」開新房俾新連結朋友。</li>
-          <li><b>連唔到房</b>：自動連接會同時試 PeerJS 主線同三條公共 MQTT 備用牽線，邊條通就用邊條，朋友撳邀請連結就自動入房。全部線路都俾網絡擋住先㩒「改用手動連接」——房主產生邀請碼俾你，你貼上即產生回覆碼俾返房主，房主貼上即連接，唔使牽線伺服器。邀請碼要喺幾分鐘內用，過期就叫房主產生新嘅。</li>
+          <li><b>連唔到房</b>：自動連接會同時試 PeerJS 主線同三條公共 MQTT 備用牽線，邊條通就用邊條，朋友撳邀請連結預填房號同名，確認名㩒「加入房間」就入房。全部線路都俾網絡擋住先㩒「改用手動連接」——房主產生邀請碼俾你，你貼上即產生回覆碼俾返房主，房主貼上即連接，唔使牽線伺服器。邀請碼要喺幾分鐘內用，過期就叫房主產生新嘅。</li>
         </ol>
         <p>來源：<a href="https://www.pokertube.com/article/greatest-games-youve-never-heard-of-drawmaha" target="_blank" rel="noopener">PokerTube — Greatest Games You've Never Heard Of: Drawmaha</a></p>
       </div>
@@ -420,7 +432,7 @@
 
   <section class="panel" id="entryPanel" aria-label="開房或入房">
     <h2>入名，開房或者入房</h2>
-    <p class="muted">每人只會見到自己嘅底牌，其他人係暗牌（One Open 明牌同攤牌例外）。名已經預填好（房主康師傅，入房嘅朋友依次健SIR、KNY、JASON大魚、0 SIR），隨時可以自己改。</p>
+    <p class="muted">每人只會見到自己嘅底牌，其他人係暗牌（One Open 明牌同攤牌例外）。名已經預填好（房主康師傅，入房嘅朋友依次健SIR、KNY、JASON大魚、0 SIR）。入房前喺呢度改名，㩒「加入房間」就用當時名欄嘅名入；入房後大堂都可以改名同步俾所有人。</p>
     <div class="field" style="margin-top:10px">
       <label for="nameInput">你嘅名</label>
       <input id="nameInput" type="text" maxlength="12" value="康師傅" placeholder="例如：康師傅" autocomplete="off">
@@ -434,7 +446,7 @@
           <label for="roomCodeInput">房號（朋友俾你嗰個）</label>
           <input id="roomCodeInput" type="text" maxlength="8" placeholder="例如 K7M2QX" autocomplete="off" autocapitalize="characters">
         </div>
-        <button class="big-btn alt" id="joinBtn" type="button">加入房間<small>入同一枱一齊玩</small></button>
+        <button class="big-btn alt" id="joinBtn" type="button">加入房間<small>用上面個名入同一枱</small></button>
       </div>
     </div>
     <div class="resume-box" id="hostResumeBox" hidden>
@@ -445,6 +457,7 @@
         <button class="ghost-btn" id="clearHostSessionBtn" type="button">清除舊房間記錄</button>
       </div>
     </div>
+    <div class="entry-info" id="entryInfo" role="status"></div>
     <div class="error" id="entryError" role="alert"></div>
     <div class="btnrow left" id="entryActions" hidden>
       <button class="confirm-btn" id="entryRetryBtn" type="button" hidden>重試</button>
@@ -508,6 +521,14 @@
     <p class="muted" id="inviteHint" style="margin:8px 0 0"></p>
     <div class="pillrow" id="roomPills"></div>
     <ul class="player-list" id="playerList"></ul>
+    <div class="rename-box" id="renameBox" hidden>
+      <label for="renameInput">你嘅名（大堂可以改）</label>
+      <div class="rename-row">
+        <input id="renameInput" type="text" maxlength="12" placeholder="例如：健SIR" autocomplete="off">
+        <button class="confirm-btn" id="renameBtn" type="button">改名</button>
+      </div>
+      <div class="rename-status" id="renameStatus" role="status"></div>
+    </div>
     <details class="settings-box" id="settingsBox">
       <summary id="settingsSummary">玩法設定</summary>
       <div id="settingsPanel"></div>
@@ -777,6 +798,35 @@ HostCore.prototype.nextDefaultName=function(){
   while(used["玩家"+n])n++;
   return "玩家"+n;
 };
+/* 同名真人自動加數字分開（入房同改名共用，excludeSeatId 係自己唔計） */
+HostCore.prototype.uniqueHumanName=function(name,excludeSeatId){
+  var base=sanitizeName(name),out=base,suffix=2,self=this;
+  while(this.humans.some(function(x){
+    return !x.left&&x.seatId!==excludeSeatId&&x.name===out;
+  })){
+    out=base.slice(0,Math.max(1,12-String(suffix).length))+suffix;
+    suffix++;
+  }
+  return out;
+};
+/* 大堂改名：房主驗證後同步俾所有人（玩家名單、聊天名、bot 避名即時更新）。
+   進行中嗰局唔改，避免枱面同記錄對唔上；返大堂先改。 */
+HostCore.prototype.renameHuman=function(seatId,rawName){
+  if(this.phase!=="lobby"||this.handInProgress())return false;
+  var h=this.humanBySeat(seatId);
+  if(!h||h.left||!h.connected)return false;
+  if(!String(rawName||"").trim())return false;
+  var name=this.uniqueHumanName(rawName,seatId);
+  if(name===h.name){this.broadcast();return true;}
+  var old=h.name;
+  h.name=name;
+  var pl=this.playerBySeat(seatId);
+  if(pl)pl.name=name;
+  this.chat.forEach(function(m){if(m.seatId===seatId)m.name=name;});
+  this.addLog(old+" 改名做 "+name+"。");
+  this.broadcast();
+  return true;
+};
 /* Bot 補位依次用健SIR、KNY、JASON大魚、0 SIR……跳過真人已經用咗嘅名，唔夠先用後備名。
    本局進行中唔改名，避免同枱面顯示唔一致；下一局開始前會再排過。 */
 HostCore.prototype.refreshBotNames=function(){
@@ -807,7 +857,19 @@ HostCore.prototype.addHuman=function(seatId,name,send,prevSeatId){
     if(!h.isHost&&!h.left&&!h.connected
        &&((prevSeatId&&h.seatId===prevSeatId)||h.name===name)){
       h.connected=true; h.send=send;
-      this.addLog(h.name+" 重新連線返入房。");
+      /* 入返嚟之前喺入房頁改咗名：用新名返自己個位，同步俾所有人 */
+      var rejoinedName=this.uniqueHumanName(name,h.seatId);
+      if(rejoinedName!==h.name){
+        var oldRejoinedName=h.name;
+        h.name=rejoinedName;
+        var rejoinedPl=this.playerBySeat(h.seatId);
+        if(rejoinedPl)rejoinedPl.name=rejoinedName;
+        var rejoinedSeat=h.seatId;
+        this.chat.forEach(function(m){if(m.seatId===rejoinedSeat)m.name=rejoinedName;});
+        this.addLog(oldRejoinedName+" 改名做 "+rejoinedName+"，重新連線返入房。");
+      }else{
+        this.addLog(h.name+" 重新連線返入房。");
+      }
       this.broadcast();
       return{ok:true,seatId:h.seatId,reconnected:true};
     }
@@ -816,10 +878,7 @@ HostCore.prototype.addHuman=function(seatId,name,send,prevSeatId){
     return{ok:false,reason:"房間已滿（最多5位真人玩家）"};
   }
   /* 同名真人已經喺度：自動加數字分開 */
-  var base=name,suffix=2;
-  while(this.humans.some(function(x){return !x.left&&x.name===name;})){
-    name=base+suffix; suffix++;
-  }
+  name=this.uniqueHumanName(name,seatId);
   h={seatId:seatId,name:name,stack:this.settings.startingStack,connected:true,
      isHost:false,left:false,send:send};
   this.humans.push(h);
@@ -1557,6 +1616,7 @@ HostCore.prototype.handleMessage=function(seatId,msg){
     case "backToLobby": return this.backToLobby(seatId);
     case "resetStacks": return this.resetStacks(seatId);
     case "kick": return this.kickHuman(seatId,msg.seatId);
+    case "rename": return this.renameHuman(seatId,msg.name);
     case "topup": return this.topUp(seatId,msg.amount,msg.targetSeatId);
     case "topupAllBots": return this.topUpAllBots(seatId,msg.amount);
     case "leave":
@@ -1798,7 +1858,8 @@ var NET={role:null,hostCore:null,hostConn:null,conns:{},connSeat:{},
 var TIMEOUTS={brokerOpen:6000,hostWait:9000,guestWait:15000,stateWait:7000,iceGather:4000};
 var LOCAL={selected:{},drawKey:"",topupAmount:500,botTopupAmount:500,
   settingsSig:"",lobbySig:"",botTopupSig:"",lastPhase:"",raiseKey:"",raiseValue:null,
-  nameEdited:false,chatSig:"",voiceSig:"",manualBoxInit:false,rehostArm:false};
+  nameEdited:false,chatSig:"",voiceSig:"",manualBoxInit:false,rehostArm:false,
+  renameDirty:false,renamePending:false,renameFrom:""};
 
 function $(id){return document.getElementById(id);}
 function setConn(text,mode){
@@ -1806,7 +1867,12 @@ function setConn(text,mode){
   if(t)t.textContent=text;
   if(d)d.className="dot"+(mode?" "+mode:"");
 }
+function entryInfo(msg){
+  var el=$("entryInfo");if(el)el.textContent=msg||"";
+  var err=$("entryError");if(err&&msg)err.textContent="";
+}
 function entryError(msg){
+  var info=$("entryInfo");if(info)info.textContent="";
   var el=$("entryError");if(el)el.textContent=msg||"";
   if(!msg)hideEntryRetry();
 }
@@ -1832,6 +1898,7 @@ function setEntryConnecting(on){
 function showEntryRetry(msg,retryFn,manualFn){
   NET.retryFn=retryFn||null;
   NET.manualFn=manualFn||null;
+  var info=$("entryInfo");if(info)info.textContent="";
   var el=$("entryError");if(el)el.textContent=msg||"";
   updateEntryActions();
 }
@@ -2124,8 +2191,8 @@ function renderRoom(view){
   if(rehostBtn)rehostBtn.hidden=!view.isHost;
   $("inviteHint").innerHTML=(NET.transportKind==="manual"&&view.isHost
     ?"你開咗<b>手動房間</b>：用下面「手動邀請朋友」逐個俾邀請碼朋友入嚟。"
-    :"㩒「<b>複製邀請連結</b>」俾朋友，佢哋撳入就會<b>自動入房</b>（房號 <b>"
-      +esc(view.roomCode)+"</b> 已經喺連結入面），唔使打房號、唔使 copy 邀請碼。"
+    :"㩒「<b>複製邀請連結</b>」俾朋友，佢哋撳入會<b>預填房號同下一個預設名</b>（房號 <b>"
+      +esc(view.roomCode)+"</b> 已經喺連結入面），入房前可以改名，改好㩒「<b>加入房間</b>」入嚟，唔使打房號、唔使 copy 邀請碼。"
       +"自動連接會同時試多條牽線，邊條通就用邊條；真係全部唔通，先用下面「手動邀請朋友」。")
     +(view.isHost?"你係房主，出咗去／refresh 入返同一房號會<b>自動恢復房主身份</b>，唔使驚。":"");
   var manualBox=$("manualInviteBox");
@@ -2143,6 +2210,27 @@ function renderRoom(view){
     +'<span class="pill">'+esc(settingsSummary(view.locked||view.settings))+"</span>";
   var showList=view.phase==="lobby";
   $("playerList").hidden=!showList;
+  /* 大堂改名：顯示自己而家個名；打緊字嗰陣唔好俾同步覆寫，
+     房主確認咗（名變咗，包括同名自動加數字）先更新欄位同報已同步 */
+  var renameBox=$("renameBox"),renameInput=$("renameInput");
+  if(renameBox&&renameInput){
+    renameBox.hidden=!showList;
+    var meHuman=null;
+    view.humans.forEach(function(h){if(h.seatId===view.youSeatId)meHuman=h;});
+    if(showList&&meHuman){
+      if(LOCAL.renamePending&&meHuman.name!==LOCAL.renameFrom){
+        LOCAL.renamePending=false;LOCAL.renameDirty=false;LOCAL.renameFrom="";
+        renameInput.value=meHuman.name;
+        var renameStatus=$("renameStatus");
+        if(renameStatus){
+          renameStatus.textContent="已改名做「"+meHuman.name+"」，所有人已經見到。";
+          renameStatus.className="rename-status";
+        }
+      }else if(!LOCAL.renameDirty&&document.activeElement!==renameInput){
+        renameInput.value=meHuman.name;
+      }
+    }
+  }
   if(showList){
     var rows=view.humans.map(function(h){
       return "<li><span class=\"who-name\">"+esc(h.name)+"</span>"
@@ -2470,6 +2558,16 @@ function handleView(view){
   sndObserve(view);
   NET.view=view;
   NET.joined=true;
+  /* 自己座位個名以房主同步為準（大堂改名／同名加數字之後，
+     重連同離開再入都用返新名，唔會變返預設名） */
+  (view.humans||[]).forEach(function(h){
+    if(h.seatId===view.youSeatId){
+      NET.myName=h.name;
+      LOCAL.nameEdited=true;
+      var nameEl=$("nameInput");
+      if(nameEl&&document.activeElement!==nameEl)nameEl.value=h.name;
+    }
+  });
   stopGuestAutoReconnect();
   if(view.isHost)scheduleSaveHostSession();
   clearTimeout(NET.joinTimer);
@@ -2483,6 +2581,36 @@ function handleView(view){
       +(NET.lineStatus?"（"+NET.lineStatus+"）":""),"on");
   renderRoom(view);
   renderGame(view);
+}
+function submitRename(){
+  var input=$("renameInput"),status=$("renameStatus");
+  if(!input)return;
+  function renameStatus(text,isError){
+    if(status){status.textContent=text||"";
+      status.className="rename-status"+(isError?" err":"");}
+  }
+  var raw=input.value.trim();
+  if(!raw){
+    renameStatus("先入新名，先㩒「改名」。",true);
+    input.focus();
+    return;
+  }
+  var name=sanitizeName(raw);
+  var current=NET.myName||"";
+  if(NET.view)(NET.view.humans||[]).forEach(function(h){
+    if(h.seatId===NET.view.youSeatId)current=h.name;
+  });
+  if(name===current){
+    LOCAL.renameDirty=false;
+    input.value=current;
+    renameStatus("已經係呢個名，唔使改。",false);
+    return;
+  }
+  LOCAL.renamePending=true;
+  LOCAL.renameFrom=current;
+  LOCAL.renameDirty=true;
+  renameStatus("改名中，同步俾所有人…",false);
+  sendIntent({type:"rename",name:name});
 }
 function showDisconnect(text,canReconnect){
   if(!canReconnect)stopVoiceLocal(false);
@@ -3389,7 +3517,7 @@ function sndInitUI(){
 }
 
 /* ---------- 連接層：自己寫嘅 WebRTC（唔靠 CDN library） ----------
-   呢版放 GitHub Pages，朋友撳邀請連結（?room=房號）就自動入房，
+   呢版放 GitHub Pages，朋友撳邀請連結（?room=房號）預填房號同預設名，確認名㩒「加入房間」入房，
    唔使 copy 邀請碼。自動牽線同時試多條免費線路，邊條通就用邊條：
    1) PeerJS 主 broker（0.peerjs.com，公開 PeerServer，自己講協議）
    2) 公共 MQTT broker over WSS 備用信令（EMQX／HiveMQ／Eclipse，
@@ -3447,12 +3575,17 @@ function randomId(n){
   return out;
 }
 function readName(){
-  var name=sanitizeName($("nameInput").value);
-  if(!$("nameInput").value.trim()){
+  /* 用㩒掣嗰一刻名欄嘅名；名欄有字就唔會出「先入你嘅名」 */
+  var raw=$("nameInput").value;
+  if(!raw.trim()){
+    /* 名未確認就停喺入房頁俾佢改，掣要㩒得返，唔好卡喺「自動入房中」 */
+    setEntryConnecting(false);
+    setConn("未連接","");
     entryError("先入你嘅名，朋友先知邊個係邊個。");
     $("nameInput").focus();
     return null;
   }
+  var name=sanitizeName(raw);
   NET.myName=name;
   return name;
 }
@@ -4181,6 +4314,9 @@ function probeNextName(code,onDone,timeoutMs){
              &&!LOCAL.nameEdited&&!NET.joined&&!NET.role
              &&normalizeCode($("roomCodeInput").value)===code){
             $("nameInput").value=sanitizeName(msg.name);
+            var nameErr=$("entryError");
+            if(nameErr&&nameErr.textContent.indexOf("先入你嘅名")===0)
+              nameErr.textContent="";
           }
           cleanup();
         });
@@ -4712,6 +4848,8 @@ function joinRoom(isReconnect){
   if(!name)return;
   var code=isReconnect?NET.roomCode:normalizeCode($("roomCodeInput").value);
   if(!code){
+    setEntryConnecting(false);
+    setConn("未連接","");
     entryError("入房號先，房號係房主俾你嗰串字。");
     $("roomCodeInput").focus();
     return;
@@ -4968,6 +5106,8 @@ function leaveRoom(){
   NET.hostGone=false;NET.transportKind=null;NET.lineStatus="";
   LOCAL.settingsSig="";LOCAL.lobbySig="";LOCAL.botTopupSig="";LOCAL.lastPhase="";
   LOCAL.manualBoxInit=false;NET.lastManualInvite="";NET.lastManualReply="";
+  LOCAL.renameDirty=false;LOCAL.renamePending=false;LOCAL.renameFrom="";
+  var renameStatusEl=$("renameStatus");if(renameStatusEl)renameStatusEl.textContent="";
   $("disconnectPanel").hidden=true;
   $("roomPanel").hidden=true;
   $("chatPanel").hidden=true;
@@ -5007,25 +5147,18 @@ function initUI(){
   if(roomParam&&!hashMatch&&!resumedOnLoad){
     var inviteCode=normalizeCode(roomParam);
     $("roomCodeInput").value=inviteCode;
-    /* 朋友撳邀請連結：先暫定下一個預設名，向房主確認邊個名未用過，
-       跟住自動入房，唔使再㩒掣、唔使 copy 邀請碼 */
+    /* 朋友撳邀請連結：預填房號同下一個預設名（向房主問邊個未用過），
+       但唔喺名未確認時自動入房——停喺呢頁俾佢改名，
+       改好㩒「加入房間」先用當時名欄嘅名入，唔會卡喺「自動入房中」。
+       問名期間掣照㩒得，㩒嗰刻名欄係咩名就用咩名。 */
     if(!LOCAL.nameEdited)$("nameInput").value=DEFAULT_NAMES[1];
+    setEntryConnecting(false);
     if(inviteCode.length===6){
-      entryError("邀請連結收到，自動入房中…名已經預填好，想改名而家改，唔想入就㩒「取消連接」。");
-      setConn("自動入房中…","warn");
-      setEntryConnecting(true);
-      probeNextName(inviteCode,function(){
-        if(NET.role||NET.joined)return;
-        if(normalizeCode($("roomCodeInput").value)!==inviteCode){
-          setEntryConnecting(false);
-          setConn("未連接","");
-          entryError("");
-          return;
-        }
-        joinRoom(false);
-      },3000);
+      entryInfo("邀請連結收到：房號同名已經預填好（下一個預設名，入房嘅朋友依次健SIR、KNY、JASON大魚、0 SIR）。想改名而家喺上面改，改好㩒「加入房間」先入房。");
+      setConn("未入房 · 確認名先","warn");
+      probeNextName(inviteCode);
     }else{
-      entryError("房號已經自動填好，名亦預填咗（可以自己改），再㩒「加入房間」。");
+      entryInfo("房號已經自動填好，名亦預填咗（可以自己改），改好㩒「加入房間」。");
       probeNextName(inviteCode);
     }
   }
@@ -5036,10 +5169,24 @@ function initUI(){
     openManualEntry(null);
     manualStatus("manualGuestStatus","邀請碼已經自動填好，名亦預填咗（可以自己改），再㩒「產生回覆碼」俾返房主。");
   }
-  $("nameInput").addEventListener("input",function(){LOCAL.nameEdited=true;});
+  $("nameInput").addEventListener("input",function(){
+    LOCAL.nameEdited=true;
+    if(this.value.trim()){
+      /* 名欄有字就唔好再show「先入你嘅名」；之前卡住嘅掣亦要㩒得返 */
+      var nameErr=$("entryError");
+      if(nameErr&&nameErr.textContent.indexOf("先入你嘅名")===0)
+        nameErr.textContent="";
+      if(!NET.connecting&&!NET.joined)setEntryConnecting(false);
+    }
+  });
   var probeDebounce=null;
   $("roomCodeInput").addEventListener("input",function(){
     var code=normalizeCode(this.value);
+    if(code){
+      var codeErr=$("entryError");
+      if(codeErr&&codeErr.textContent.indexOf("入房號先")===0)
+        codeErr.textContent="";
+    }
     if(code.length!==6)stopProbe();
     if(!LOCAL.nameEdited){
       if(!code){
@@ -5153,6 +5300,15 @@ function initUI(){
   $("joinVoiceBtn").addEventListener("click",joinVoice);
   $("muteVoiceBtn").addEventListener("click",toggleMute);
   $("leaveVoiceBtn").addEventListener("click",leaveVoice);
+  $("renameBtn").addEventListener("click",submitRename);
+  $("renameInput").addEventListener("input",function(){
+    LOCAL.renameDirty=true;
+    var renameStatus=$("renameStatus");
+    if(renameStatus&&!LOCAL.renamePending)renameStatus.textContent="";
+  });
+  $("renameInput").addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();submitRename();}
+  });
   $("leaveBtn").addEventListener("click",leaveRoom);
   $("disconnectLeaveBtn").addEventListener("click",leaveRoom);
   $("reconnectBtn").addEventListener("click",function(){
@@ -5309,6 +5465,7 @@ var DrawmahaMP={HostCore:HostCore,eval5:eval5,bestOmaha:bestOmaha,
     inviteLink:inviteLink,probeNextName:probeNextName,
     encodeManualCode:encodeManualCode,decodeManualCode:decodeManualCode,
     createRoom:createRoom,joinRoom:joinRoom,cancelConnecting:cancelConnecting,
+    submitRename:submitRename,
     loadHostSession:loadHostSession,clearHostSession:clearHostSession,
     saveHostSessionNow:saveHostSessionNow,resumeHostRoom:resumeHostRoom,
     freshRoom:freshRoom,updateResumeBox:updateResumeBox,
