@@ -944,7 +944,7 @@
         <ol>
           <li>間房最多 <b>10 位真人</b>（連房主）入嚟，房滿 10 人先拒入。按入房次序，頭 <b>8 位坐枱打牌</b>，第 9–10 位做<b>觀眾／聊天</b>：唔佔座位、睇唔到任何人底牌（One Open 明牌同玩家 show 嘅牌除外），但可以文字聊天同加入語音（語音最多 8 人同時開咪）。坐枱有人離開，觀眾會按入房次序補上。枱面總人數上限 <b>8 人</b>，唔夠坐枱真人房主可以用 bot 補位。每位坐枱玩家派 <b>5 張底牌</b>，只見到自己嗰啲。</li>
           <li><b>正常 Preflop</b>：盲注 10/20（2 人對決莊家做小盲），翻牌前下注一輪，開 Flop 再下注。<b>Ante 直接 Flop</b>：每人落 Ante 20，唔打翻牌前，直接開 Flop action。</li>
-          <li><b>換牌</b>：Flop 下注完逐個換牌，上限房主 set（換 0–5 張或者 0–3 張）。只換 <b>1 張</b>觸發「<b>One Open</b>」：先派一張明牌，全枱見到，你揀留低或者棄掉再抽暗牌。</li>
+          <li><b>換牌</b>：Flop 下注完逐個換牌，上限房主 set（換 0–5 張或者 0–3 張）。只換 <b>1 張</b>觸發「<b>One Open</b>」：先派一張明牌，全枱見到，你揀留低或者棄掉再抽暗牌。留低嘅明牌只會喺換牌期間公開；一入下一輪下注（Turn／River action 開始）就會反返暗牌，唔再俾其他人睇，log 會保留抽到咩。</li>
           <li>換完開 Turn 下注；房主開咗「Turn 後再換牌」嘅話，Turn 下注完、River 前再換一次。之後開 River 最後下注一輪。</li>
           <li><b>攤牌分池</b>：一半池俾最佳 Omaha 牌（正好 2 張底牌 + 3 張公共牌），一半俾最佳 Draw 牌（自己 5 張底牌）。同一個人贏晒兩半係 <b>Scoop</b>。</li>
           <li><b>Pre-deal</b>：開咗就喺換牌前預先抽起 Turn/River，唔會係棄牌；唔開就到時先派，唔夠牌會洗棄牌堆，Turn/River 有機會係人哋唔要嗰啲。</li>
@@ -961,6 +961,11 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-15 · One Open 入下一輪收埋</span>
+        <ul>
+          <li>換 1 張 One Open 抽到嘅明牌，玩家留低之後只會喺換牌期間短暫公開；一入下一輪下注（Turn／River action 開始）即刻反返暗牌，唔再俾其他人／觀眾睇，真人同 Bot 一樣</li>
+          <li>抽到咩、留定棄照樣寫入 log 同牌局記錄，之後想翻查仲睇到</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · 人聲跟返 action</span>
         <ul>
           <li>預錄人聲（Check／Call／Fold／Bet／Raise／All in 同 Chinglish「Nice hand sir」）播放加速約 1.35 倍，保留音高唔變電子聲</li>
@@ -2091,6 +2096,21 @@ HostCore.prototype.applyAction=function(pl,type,toAmount){
   this.broadcast();
   this.proceed();
 };
+/* One Open 明牌只喺換牌期間公開：玩家留低之後，一入下一輪下注
+   （Turn／River action 開始）就反返暗牌，唔再俾其他人／觀眾睇。
+   房主權威狀態直接清 open，viewFor 之後只送牌背，唔會洩露牌面；
+   抽到咩已經寫入 log／牌局記錄，收埋之後照樣翻查到。真人同 Bot 一樣。 */
+HostCore.prototype.hideOpenCards=function(nextLabel){
+  var G=this.game,names=[];
+  G.players.forEach(function(pl){
+    pl.hand.forEach(function(c){
+      if(c.open){c.open=false;if(names.indexOf(pl.name)<0)names.push(pl.name);}
+    });
+  });
+  if(names.length)
+    this.addLog("One Open 明牌（"+names.join("、")+"）入 "+nextLabel
+      +"，反返暗牌，唔再俾其他人睇；抽到咩 log 有記錄。");
+};
 HostCore.prototype.advanceStage=function(){
   var G=this.game,self=this;
   G.players.forEach(function(pl){pl.bet=0;pl.acted=false;pl.lastAction="";});
@@ -2105,6 +2125,7 @@ HostCore.prototype.advanceStage=function(){
     this.addLog("Turn 開出："+cardName(G.board[3])
       +(this.locked.preDeal?"（Pre-deal 預先抽起嗰張）":"")
       +"（公共牌 "+G.board.map(cardName).join(" ")+"）");
+    this.hideOpenCards("Turn 下注");
   }else if(G.stage==="turn"&&this.locked.turnDraw){
     this.startDrawPhase("draw2"); return;
   }else if(G.stage==="turn"||G.stage==="draw2"){
@@ -2113,6 +2134,7 @@ HostCore.prototype.advanceStage=function(){
     this.addLog("River 開出："+cardName(G.board[4])
       +(this.locked.preDeal?"（Pre-deal 預先抽起嗰張）":"")
       +"（公共牌 "+G.board.map(cardName).join(" ")+"）");
+    this.hideOpenCards("River 下注");
   }else if(G.stage==="river"){
     this.showdown(); return;
   }
@@ -4069,7 +4091,7 @@ function renderActions(view){
   }
   if(G.oneOpen){
     if(G.oneOpen.seatId===view.youSeatId){
-      box.innerHTML='<div class="oneopen"><p>你只換 1 張，觸發 <b>One Open</b>：明牌全枱都見到。<br>留低佢繼續，定棄掉再抽一張暗牌？</p>'
+      box.innerHTML='<div class="oneopen"><p>你只換 1 張，觸發 <b>One Open</b>：明牌而家全枱都見到，留低都只公開到換牌完，入下一輪 action 就會反返暗牌。<br>留低佢繼續，定棄掉再抽一張暗牌？</p>'
         +cardHTML(G.oneOpen.card,"big")
         +'<div class="btnrow"><button class="act-btn" type="button" data-act="open-keep">留低明牌 '
         +cardName(G.oneOpen.card)+'</button>'
@@ -4092,7 +4114,7 @@ function renderActions(view){
     var msg=selCount===0
       ?phase+"：㩒低你想棄掉嘅牌（0 至 "+view.locked.maxDraw+" 張），再㩒確認。<br>只換 <b>1 張</b>會觸發 One Open 明牌規則！"
       :phase+"：你揀咗棄掉 <b>"+selCount+" 張</b>（上限 "+view.locked.maxDraw+" 張）"
-        +(selCount===1?" — 換 1 張會先派一張明牌俾你揀留唔留！":"")+"。";
+        +(selCount===1?" — 換 1 張會先派一張明牌俾你揀留唔留，留低都入下一輪 action 就反返暗牌！":"")+"。";
     box.innerHTML='<div class="draw-actions"><p>'+msg+'</p><div class="btnrow">'
       +'<button class="act-btn fold" type="button" data-act="draw-pat">唔換牌<small>Stand Pat</small></button>'
       +'<button class="act-btn raise" type="button" data-act="draw-confirm" '+(selCount===0?"disabled":"")
