@@ -108,23 +108,49 @@
   .room-head .spacer{flex:1}
   .pillrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .pillrow .pill{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+  /* 玩家行永遠一行：名／style／籌碼／總贏輸／−金額+ 唔 wrap，窄屏縮細＋名省略 */
   .player-list{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .player-list li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);
-    border-radius:12px;padding:8px 12px;font-weight:700;background:var(--bg)}
-  .player-list .who-name{font-weight:900}
-  .player-list .stack{margin-left:auto;color:var(--accent);font-weight:900;white-space:nowrap}
-  .player-list .total-net{font-weight:800;white-space:nowrap;font-size:.92rem}
-  .player-list .row-topup-ctl{display:inline-flex;align-items:center;gap:2px;border:1.5px solid var(--gold);
-    border-radius:999px;padding:2px;white-space:nowrap}
+  .player-list li{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow:hidden;min-width:0;
+    border:1px solid var(--line);border-radius:12px;padding:7px 9px;font-weight:700;background:var(--bg)}
+  .player-list .who-name{font-weight:900;flex:0 1 auto;min-width:0;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .player-list .tag{flex:none}
+  .player-list .stack{margin-left:auto;flex:none;color:var(--accent);font-weight:900;white-space:nowrap}
+  .player-list .stack.preview [data-row-stack]{text-decoration:underline dotted 2px;text-underline-offset:3px}
+  .player-list .total-net{flex:none;font-weight:800;white-space:nowrap;font-size:.92rem}
+  .player-list .row-topup-ctl{display:inline-flex;flex:none;align-items:center;gap:1px;
+    border:1.5px solid var(--gold);border-radius:999px;padding:2px;white-space:nowrap}
   .player-list .row-topup-ctl button{border:none;background:transparent;color:var(--accent);
-    font-weight:900;font-size:.92rem;min-height:32px;border-radius:999px;cursor:pointer}
-  .player-list .row-topup-step{width:32px;font-size:1.05rem}
-  .player-list .row-topup-step:hover{background:rgba(201,162,39,.15)}
-  .player-list .row-topup-confirm{padding:4px 10px;min-width:74px}
-  .player-list .row-topup-confirm:hover{background:rgba(201,162,39,.22)}
-  .player-list .bot-style-select{background:var(--panel);color:var(--ink);border:1px solid var(--line);
-    border-radius:999px;padding:4px 8px;font-weight:800;font-size:.88rem;min-height:34px;
-    max-width:46vw;cursor:pointer}
+    font-weight:900;font-size:.9rem;min-height:32px;border-radius:999px;cursor:pointer}
+  .player-list .row-topup-ctl button:disabled{opacity:.38;cursor:default}
+  .player-list .row-topup-step{width:28px;padding:0;font-size:1.05rem}
+  .player-list .row-topup-step:hover:not(:disabled){background:rgba(201,162,39,.15)}
+  .player-list .row-topup-confirm{padding:4px 7px;min-width:64px}
+  .player-list .row-topup-confirm:hover:not(:disabled){background:rgba(201,162,39,.22)}
+  .player-list .bot-style-select{flex:0 1 auto;min-width:0;background:var(--panel);color:var(--ink);
+    border:1px solid var(--line);border-radius:999px;padding:4px 5px;font-weight:800;
+    font-size:.88rem;min-height:34px;max-width:92px;cursor:pointer}
+  .player-list .kick-btn{flex:none;padding:4px 8px;font-size:.82rem;white-space:nowrap}
+  @media (max-width:1020px){.player-list{grid-template-columns:1fr}}
+  @media (max-width:640px){
+    .player-list li{gap:4px;padding:6px 7px;font-size:.86rem}
+    .player-list .tag{padding:1px 6px;font-size:.68rem}
+    .player-list .tag.bot-plain{display:none} /* 房主有風格下拉就知係 Bot，慳位俾一行 */
+    .player-list .pl-label{display:none} /* 籌碼金色數＋總贏輸數，窄屏唔出字標籤 */
+    .player-list .stack,.player-list .total-net{font-size:.86rem}
+    .player-list .bot-style-select{max-width:60px;padding:3px 2px;font-size:.82rem;min-height:32px}
+    .player-list .row-topup-step{width:25px;min-height:30px}
+    .player-list .row-topup-confirm{min-width:58px;padding:3px 5px;font-size:.86rem;min-height:30px}
+  }
+  @media (max-width:380px){
+    .player-list li{gap:3px;padding:5px 6px;font-size:.8rem}
+    .player-list .who-name{max-width:24vw}
+    .player-list .tag{padding:1px 4px;font-size:.64rem}
+    .player-list .stack,.player-list .total-net{font-size:.8rem}
+    .player-list .bot-style-select{max-width:52px;font-size:.78rem}
+    .player-list .row-topup-step{width:22px}
+    .player-list .row-topup-confirm{min-width:52px;font-size:.8rem}
+  }
   .lobby-hint{color:var(--muted);font-weight:700;font-size:.86rem;line-height:1.55;margin:6px 0 0}
   .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.74rem;font-weight:900;white-space:nowrap}
   .tag.host{background:var(--gold);color:#231a00}
@@ -952,6 +978,11 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-15 · 玩家行一行＋Top up 即時預覽</span>
+        <ul>
+          <li>玩家列表每行保持一行（名、Bot 風格、籌碼、總贏輸、−／加金額／+），手機自動縮細、名太長省略，撳 + 唔再跌落第二行</li>
+          <li>撳 +／− 籌碼即時 update 做加咗之後嘅數（例如 1,000 撳 + 變 1,500），唔使等確認先見到；撳「加金額」先真正入賬同步俾所有人，總贏輸唔變</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · 列表直接改 Bot 風格同 Top up</span>
         <ul>
           <li>玩家列表每行直接操作：房主喺 Bot 行下拉改風格（平衡／Loose／Tight／Aggressive／Passive），下一局生效，打緊嗰局照舊，同步俾所有人</li>
@@ -3457,30 +3488,39 @@ function renderRoom(view){
     }
   }
   {
+    /* −／+ 調待加金額，籌碼即時預覽加咗之後嘅數（總贏輸唔變）；
+       撳中間「加金額」先真正入賬同步。待加預設 0，撳一次 + 即見 +500。 */
     var topupBtn=function(seatId,name){
-      var amt=LOCAL.rowTopup[seatId]||500;
+      var amt=LOCAL.rowTopup[seatId]||0;
       return '<span class="row-topup-ctl" role="group" aria-label="幫 '+esc(name)+' top up">'
         +'<button type="button" class="row-topup-step" data-row-topup-step="-500" data-seat="'+esc(seatId)
-        +'" aria-label="減少 top up 金額 500">−</button>'
+        +'" aria-label="減少 top up 金額 500"'+(amt<=0?" disabled":"")+'>−</button>'
         +'<button type="button" class="row-topup-confirm" data-row-topup-confirm="'+esc(seatId)
         +'" data-name="'+esc(name)
         +'" aria-label="確認幫 '+esc(name)+' top up '+fmt(amt)
-        +'" title="用 −／+ 調金額（500 步進），撳呢度先確認入籌碼">加 '+fmt(amt)+"</button>"
+        +'" title="用 −／+ 調金額（500 步進），籌碼即時預覽；撳呢度確認入籌碼"'
+        +(amt<=0?" disabled":"")+'>加 '+fmt(amt)+"</button>"
         +'<button type="button" class="row-topup-step" data-row-topup-step="500" data-seat="'+esc(seatId)
-        +'" aria-label="增加 top up 金額 500">＋</button></span>';
+        +'" aria-label="增加 top up 金額 500"'+(amt>=TOPUP_MAX?" disabled":"")+'>＋</button></span>';
+    };
+    var stackSpan=function(seatId,stack,canTop){
+      var pend=canTop?(LOCAL.rowTopup[seatId]||0):0;
+      return '<span class="stack'+(pend>0?" preview":"")+'"><span class="pl-label">籌碼 </span>'
+        +'<span data-row-stack data-base="'+stack+'">'+fmt(stack+pend)+"</span></span>";
     };
     var humanRow=function(h){
+      var canTop=view.isHost||h.seatId===view.youSeatId;
       return "<li><span class=\"who-name\">"+esc(h.name)+"</span>"
         +(h.isHost?'<span class="tag host">房主</span>':"")
         +(h.seatId===view.youSeatId?'<span class="tag you">你</span>':"")
         +(h.spectator?'<span class="tag spectator">觀眾</span>':"")
         +(!h.connected?'<span class="tag off">斷線</span>':"")
         +(h.waiting?'<span class="tag wait">等下一局</span>':"")
-        +'<span class="stack">籌碼 '+fmt(h.stack)+"</span>"+totalNetSpan(h.totalNet)
-        +((view.isHost||h.seatId===view.youSeatId)?topupBtn(h.seatId,h.name):"")
+        +stackSpan(h.seatId,h.stack,canTop)+totalNetSpan(h.totalNet)
+        +(canTop?topupBtn(h.seatId,h.name):"")
         +(view.isHost&&!h.connected&&!h.isHost
-          ?'<button type="button" class="kick-btn" data-kick="'+esc(h.seatId)+'">移除'
-            +(h.spectator?"觀眾位":"座位")+"</button>":"")
+          ?'<button type="button" class="kick-btn" data-kick="'+esc(h.seatId)
+            +'" title="移除'+(h.spectator?"觀眾位":"座位")+'">移除</button>':"")
         +"</li>";
     };
     var playerRows=view.humans.filter(function(h){return !h.spectator;})
@@ -3496,14 +3536,14 @@ function renderRoom(view){
       :view.botsPreview;
     playerRows+=botRowsData.map(function(b){
       var styleCtl=view.isHost
-        ?'<span class="tag bot">Bot</span><select class="bot-style-select" data-bot-style="'+b.slot
+        ?'<span class="tag bot bot-plain">Bot</span><select class="bot-style-select" data-bot-style="'+b.slot
           +'" aria-label="'+esc(b.name)+' 嘅風格（下一局生效）" title="改 Bot 風格，下一局生效">'
           +BOT_STYLE_KEYS.map(function(k){
             return '<option value="'+k+'"'+(b.styleKey===k?" selected":"")+">"+BOT_STYLES[k].label+"</option>";
           }).join("")+"</select>"
         :'<span class="tag bot">Bot · '+esc(b.styleLabel)+"</span>";
       return "<li><span class=\"who-name\">"+esc(b.name)+"</span>"+styleCtl
-        +'<span class="stack">籌碼 '+fmt(b.stack)+"</span>"
+        +stackSpan(b.seatId,b.stack,view.isHost)
         +totalNetSpan(b.totalNet)
         +(view.isHost?topupBtn(b.seatId,b.name):"")
         +"</li>";
@@ -3514,9 +3554,9 @@ function renderRoom(view){
       '<div class="lobby-group"><h3>玩家（坐枱）'+counts.players+"/"+MAX_SEATS
       +(view.botCount?" · Bot 補位 "+view.botCount:"")+"</h3>"
       +'<p class="lobby-hint">'
-      +(view.isHost?"喺列表直接改 Bot 風格（下一局生效）；幫任何人 top up 就用 −／+ 調金額，撳「加金額」先確認。"
-        :"幫自己 top up 就用 −／+ 調金額，撳「加金額」先確認；Bot 風格由房主改，下一局生效。")
-      +"確認後即時入籌碼，唔影響已落注同邊池，總贏輸照計。</p>"
+      +(view.isHost?"喺列表直接改 Bot 風格（下一局生效）；幫任何人 top up 就撳 −／+，籌碼即時顯示加咗之後嘅數，撳「加金額」確認入賬。"
+        :"幫自己 top up 就撳 −／+，籌碼即時顯示加咗之後嘅數，撳「加金額」確認入賬；Bot 風格由房主改，下一局生效。")
+      +"確認後同步俾所有人，唔影響已落注同邊池，總贏輸唔變。</p>"
       +'<ul class="player-list">'+playerRows+"</ul></div>"
       +'<div class="lobby-group"><h3>觀眾／聊天 '+counts.spectators+"</h3>"
       +(spectatorRows
@@ -3725,7 +3765,7 @@ function netHTML(net){
 }
 function totalNetSpan(totalNet){
   if(typeof totalNet!=="number"||!isFinite(totalNet))return "";
-  return '<span class="total-net">總贏輸 '+netHTML(totalNet)+"</span>";
+  return '<span class="total-net"><span class="pl-label">總贏輸 </span>'+netHTML(totalNet)+"</span>";
 }
 function ownNetHTML(r,view){
   var list=r.nets||r.rows||[],mine=null;
@@ -7508,19 +7548,35 @@ function initUI(){
     var rowStep=e.target.closest("[data-row-topup-step]");
     if(rowStep){
       var rSeat=rowStep.getAttribute("data-seat");
-      LOCAL.rowTopup[rSeat]=Math.max(TOPUP_UNIT,Math.min(TOPUP_MAX,
-        (LOCAL.rowTopup[rSeat]||500)+(+rowStep.getAttribute("data-row-topup-step"))));
+      var rAmt=Math.max(0,Math.min(TOPUP_MAX,
+        (LOCAL.rowTopup[rSeat]||0)+(+rowStep.getAttribute("data-row-topup-step"))));
+      LOCAL.rowTopup[rSeat]=rAmt;
       var ctl=rowStep.closest(".row-topup-ctl");
       var confirmBtn=ctl?ctl.querySelector("[data-row-topup-confirm]"):null;
-      if(confirmBtn){confirmBtn.textContent="加 "+fmt(LOCAL.rowTopup[rSeat]);
+      if(confirmBtn){confirmBtn.textContent="加 "+fmt(rAmt);
+        confirmBtn.disabled=rAmt<=0;
         confirmBtn.setAttribute("aria-label","確認幫 "+(confirmBtn.getAttribute("data-name")||"")
-          +" top up "+fmt(LOCAL.rowTopup[rSeat]));}
+          +" top up "+fmt(rAmt));}
+      if(ctl)ctl.querySelectorAll("[data-row-topup-step]").forEach(function(b){
+        var d=+b.getAttribute("data-row-topup-step");
+        b.disabled=(d<0&&rAmt<=0)||(d>0&&rAmt>=TOPUP_MAX);
+      });
+      /* 籌碼即刻 update 做加咗之後嘅數，唔使等確認；總贏輸唔郁 */
+      var row=rowStep.closest("li");
+      var stackEl=row?row.querySelector("[data-row-stack]"):null;
+      if(stackEl){
+        stackEl.textContent=fmt((+stackEl.getAttribute("data-base")||0)+rAmt);
+        var stackWrap=stackEl.closest(".stack");
+        if(stackWrap)stackWrap.classList.toggle("preview",rAmt>0);
+      }
       return;
     }
     var rowTop=e.target.closest("[data-row-topup-confirm]");
     if(rowTop){
       var tSeat=rowTop.getAttribute("data-row-topup-confirm");
-      var tAmt=LOCAL.rowTopup[tSeat]||500;
+      var tAmt=LOCAL.rowTopup[tSeat]||0;
+      if(tAmt<TOPUP_UNIT)return;
+      LOCAL.rowTopup[tSeat]=0; /* 入賬後同步返嚟嘅籌碼已經包埋，唔好預覽再加多次 */
       sndChips(tAmt,false,0);
       sendIntent({type:"topup",amount:tAmt,targetSeatId:tSeat});
       return;
