@@ -191,12 +191,6 @@
     width:40px;height:38px;border-radius:999px}
   .stepper button:hover{background:var(--panel)}
   .stepper .amt{min-width:76px;text-align:center;font-weight:900;color:var(--accent)}
-  .topup-box{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
-  .topup-box .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-  .topup-box .title{font-weight:900}
-  .quick-btn{border:1.5px solid var(--gold);color:var(--accent);background:transparent;border-radius:999px;
-    padding:7px 16px;font-weight:900;font-size:.95rem;min-height:40px}
-  .quick-btn:hover{background:rgba(201,162,39,.15)}
   .confirm-btn{border:none;border-radius:999px;padding:9px 20px;font-weight:900;background:var(--btn);color:#fff;min-height:42px}
   .disconnect-panel{border:2px solid var(--danger);border-radius:18px;padding:16px 17px;margin-bottom:14px;
     background:var(--panel);line-height:1.65}
@@ -588,9 +582,6 @@
     border-color:rgba(232,200,90,.35)}
   .dock .hand{margin-top:12px}
   .dock .hint{margin-top:9px;font-size:.9rem}
-  .dock details.topup-fold{margin-top:8px;text-align:left}
-  .dock details.topup-fold summary{cursor:pointer;font-weight:800;color:#cfe3d2;font-size:.86rem;min-height:32px;display:flex;align-items:center}
-  .dock .topup-box{margin-top:6px}
   .turnbar{height:6px;border-radius:99px;background:rgba(127,127,127,.25);overflow:hidden;margin-top:8px}
   .turnbar>i{display:block;height:100%;background:var(--gold2);border-radius:99px;transition:width .25s linear}
   .turnbar.low>i{background:var(--danger)}
@@ -690,8 +681,6 @@
     .dock .hand .card.big .r{font-size:1.35rem}
     .dock .hand .card.big .s{font-size:1.15rem}
     .dock .hint{font-size:.78rem;line-height:1.4;margin-top:6px}
-    .dock details.topup-fold{margin-top:2px}
-    .dock details.topup-fold summary{min-height:26px;font-size:.8rem}
     .dock .actions{margin-top:6px}
     .bet-info{font-size:.82rem;margin-top:5px;gap:4px 10px}
     .act-btn{flex:1 1 30%;padding:8px 6px;font-size:.96rem}
@@ -824,10 +813,6 @@
   .dock .quickrow button.sel{border-color:var(--gold2);background:rgba(201,162,39,.22);color:var(--gold2)}
   .dock .preact button{color:#eef4ee;border-color:rgba(255,255,255,.38)}
   .dock .preact .preact-note{color:#b9cdbd}
-  .dock .quick-btn{color:var(--gold2)}
-  .dock .stepper{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3)}
-  .dock .stepper button{color:#eef4ee}
-  .dock .stepper .amt{color:var(--gold2)}
   .act-btn{min-height:58px;font-size:1.14rem;border-radius:16px;
     box-shadow:0 6px 16px rgba(0,0,0,.35)}
   .act-btn.check{background:#15803d;color:#fff}
@@ -875,7 +860,6 @@
     .dock .hand{margin-top:8px}
     .dock .hand .card.big{width:clamp(38px,11.4vw,50px);height:clamp(53px,16vw,70px)}
     .dock .hint{font-size:.76rem;margin-top:5px}
-    .dock details.topup-fold summary{min-height:22px}
     .dock .actions{margin-top:4px}
     .waiting-line{padding:2px}
     .preact{margin-top:5px;gap:6px}
@@ -910,7 +894,6 @@
     .dock .hand .card.big .r{font-size:1.7rem}
     .dock .hand .card.big .s{font-size:1.45rem}
     .dock .hint{font-size:.88rem;margin-top:7px}
-    .dock details.topup-fold summary{min-height:28px}
     .act-btn{min-height:54px;padding:9px 10px}
     .raisebox input[type=range]{height:30px}
     .quickrow button{min-height:42px}
@@ -978,6 +961,11 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-15 · 移除重複 Top up 區塊</span>
+        <ul>
+          <li>「Top up 自己籌碼」區塊（+500／+1,000／+2,000、−／金額／+、加掣同說明）移除，大堂同打緊牌 dock 都唔再同玩家列表重複 show</li>
+          <li>Top up 照喺玩家列表每行用 −／+ 調金額、撳「加金額」確認入賬，籌碼即時預覽加咗之後嘅數；打緊牌列表喺枱下面照樣用到，其他功能不變</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · Nice hand sir 新聲</span>
         <ul>
           <li>贏 pot 時「Nice hand sir」換成 Chinglish 口音版本（sample 2）；其他 Check／Call／Fold／Bet／Raise／All in 人聲不變</li>
@@ -1155,7 +1143,6 @@
       <div id="settingsPanel"></div>
     </details>
     <div id="lobbyActions"></div>
-    <div class="topup-box" id="lobbyTopup"></div>
     <details class="manual-box" id="manualInviteBox" hidden>
       <summary>手動邀請朋友（邀請碼／回覆碼）<span class="howto-hint">朋友自動入唔到房先用，㩒嚟展開</span></summary>
       <ol class="steps">
@@ -3033,7 +3020,7 @@ var NET={role:null,hostCore:null,hostConn:null,conns:{},connSeat:{},
 /* 連接各階段嘅 timeout：任何一階段冇回應都唔會無限等，
    唔通就出錯誤訊息加「重試」同「改用手動連接」掣。 */
 var TIMEOUTS={brokerOpen:6000,hostWait:9000,guestWait:15000,stateWait:7000,iceGather:4000};
-var LOCAL={selected:{},drawKey:"",topupAmount:500,rowTopup:{},
+var LOCAL={selected:{},drawKey:"",rowTopup:{},
   settingsSig:"",lobbySig:"",botTopupSig:"",lastPhase:"",raiseKey:"",raiseValue:null,
   nameEdited:false,chatSig:"",chatToastLastId:null,voiceSig:"",manualBoxInit:false,rehostArm:false,
   renameDirty:false,renamePending:false,renameFrom:"",
@@ -3350,18 +3337,6 @@ function cardHTML(c,cls,forceFace){
     +'<span class="r">'+rl(c.r)+'</span><span class="s">'+SUITS[c.s]+"</span>"
     +(c.shown?eyeBadgeHTML(true):"")+"</div>";
 }
-function topupHTML(compact){
-  return '<div class="row"><span class="title">Top up 自己籌碼</span>'
-    +'<button type="button" class="quick-btn" data-topup-quick="500">+500</button>'
-    +'<button type="button" class="quick-btn" data-topup-quick="1000">+1,000</button>'
-    +'<button type="button" class="quick-btn" data-topup-quick="2000">+2,000</button>'
-    +'<span class="stepper"><button type="button" data-topup-step="-500" aria-label="減少 500">−</button>'
-    +'<span class="amt topup-amt">'+fmt(LOCAL.topupAmount)+'</span>'
-    +'<button type="button" data-topup-step="500" aria-label="增加 500">＋</button></span>'
-    +'<button type="button" class="confirm-btn" data-topup-confirm="1">加 '+ '<span class="topup-amt">'+fmt(LOCAL.topupAmount)+'</span></button>'
-    +(compact?"":'<span class="muted">每次以 500 做單位，即時加到你 stack，只影響之後下注。</span>')
-    +"</div>";
-}
 function segHTML(label,group,options,current,disabled){
   return '<div class="set-group"><span class="set-label">'+label+'</span><div class="seg" role="group" aria-label="'+esc(label)+'">'
     +options.map(function(o){
@@ -3589,12 +3564,8 @@ function renderRoom(view){
             ?"你係觀眾／聊天，唔佔座位、睇唔到底牌（明牌／show 牌除外）；可以打字同開語音。坐枱有人離開會按入房次序補你上枱。等房主開始遊戲…"
             :"等房主 set 好玩法同開始遊戲…")
           +"</p>";
-      $("lobbyTopup").hidden=false;
-      $("lobbyTopup").innerHTML=topupHTML(false);
     }else{
       $("lobbyActions").innerHTML="";
-      $("lobbyTopup").hidden=true;
-      $("lobbyTopup").innerHTML="";
     }
   }
 }
@@ -4331,8 +4302,7 @@ function renderGame(view){
       +(me.drawCount2!==null&&me.drawCount2!==undefined?'<span class="drawbadge">'+(me.drawCount2===0?"Turn後唔換":"Turn後換 "+me.drawCount2+" 張")+"</span>":"")
       +'</div><div class="hand">'+handHTML+"</div>"
       +'<div class="hint">'+hint+"</div>"
-      +'<details class="topup-fold"><summary>Top up 籌碼</summary>'
-        +'<div class="topup-box" style="border-top-color:rgba(255,255,255,.25)">'+topupHTML(true)+"</div></details></div>";
+      +"</div>";
   }else{
     var myHuman=null;
     view.humans.forEach(function(h){if(h.seatId===view.youSeatId)myHuman=h;});
@@ -4345,8 +4315,7 @@ function renderGame(view){
         ?"你唔佔座位，睇唔到任何人底牌（明牌／show 牌除外）；可以喺下面文字聊天同開語音。坐枱有人離開，會按入房次序補你上枱。"
         :"呢局進行中，你下一局會自動入座。")
       +"</div>"
-      +'<details class="topup-fold"><summary>Top up 籌碼</summary>'
-        +'<div class="topup-box" style="border-top-color:rgba(255,255,255,.25)">'+topupHTML(true)+"</div></details></div>";
+      +"</div>";
   }
   /* 橢圓枱：其他玩家圍住枱邊坐（自己喺底部 dock），
      中央 stage＋底池 pill＋公共牌＋輪到邊個，籌碼下注喺枱面 */
@@ -7532,22 +7501,6 @@ function initUI(){
       sendIntent({type:"settings",settings:{
         startingStack:view.settings.startingStack+(+startStep.getAttribute("data-start-step"))}});
       return;
-    }
-    var topQuick=e.target.closest("[data-topup-quick]");
-    if(topQuick){sndChips(+topQuick.getAttribute("data-topup-quick"),false,0);
-      sendIntent({type:"topup",amount:+topQuick.getAttribute("data-topup-quick")});return;}
-    var topStep=e.target.closest("[data-topup-step]");
-    if(topStep){
-      LOCAL.topupAmount=Math.max(TOPUP_UNIT,Math.min(TOPUP_MAX,
-        LOCAL.topupAmount+(+topStep.getAttribute("data-topup-step"))));
-      document.querySelectorAll(".topup-amt").forEach(function(el){
-        el.textContent=fmt(LOCAL.topupAmount);
-      });
-      return;
-    }
-    if(e.target.closest("[data-topup-confirm]")){
-      sndChips(LOCAL.topupAmount,false,0);
-      sendIntent({type:"topup",amount:LOCAL.topupAmount});return;
     }
     var rowStep=e.target.closest("[data-row-topup-step]");
     if(rowStep){
