@@ -114,6 +114,18 @@
   .player-list .who-name{font-weight:900}
   .player-list .stack{margin-left:auto;color:var(--accent);font-weight:900;white-space:nowrap}
   .player-list .total-net{font-weight:800;white-space:nowrap;font-size:.92rem}
+  .player-list .row-topup-ctl{display:inline-flex;align-items:center;gap:2px;border:1.5px solid var(--gold);
+    border-radius:999px;padding:2px;white-space:nowrap}
+  .player-list .row-topup-ctl button{border:none;background:transparent;color:var(--accent);
+    font-weight:900;font-size:.92rem;min-height:32px;border-radius:999px;cursor:pointer}
+  .player-list .row-topup-step{width:32px;font-size:1.05rem}
+  .player-list .row-topup-step:hover{background:rgba(201,162,39,.15)}
+  .player-list .row-topup-confirm{padding:4px 10px;min-width:74px}
+  .player-list .row-topup-confirm:hover{background:rgba(201,162,39,.22)}
+  .player-list .bot-style-select{background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:999px;padding:4px 8px;font-weight:800;font-size:.88rem;min-height:34px;
+    max-width:46vw;cursor:pointer}
+  .lobby-hint{color:var(--muted);font-weight:700;font-size:.86rem;line-height:1.55;margin:6px 0 0}
   .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.74rem;font-weight:900;white-space:nowrap}
   .tag.host{background:var(--gold);color:#231a00}
   .tag.you{background:var(--btn);color:#fff}
@@ -147,10 +159,6 @@
   .seg button.active{background:var(--btn);color:var(--btn-ink)}
   .set-status{flex:1 1 100%;color:var(--muted);font-size:.9rem;line-height:1.55}
   .set-status b{color:var(--accent)}
-  .bot-pickers{display:flex;flex-wrap:wrap;gap:8px 14px;flex:1 1 100%}
-  .bot-picker{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.92rem}
-  .bot-picker select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;
-    padding:6px 10px;font-weight:700;font-size:.9rem;min-height:38px;cursor:pointer}
   .stepper{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);
     border-radius:999px;padding:3px}
   .stepper button{border:none;background:transparent;color:var(--ink);font-weight:900;font-size:1.05rem;
@@ -944,6 +952,12 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-15 · 列表直接改 Bot 風格同 Top up</span>
+        <ul>
+          <li>玩家列表每行直接操作：房主喺 Bot 行下拉改風格（平衡／Loose／Tight／Aggressive／Passive），下一局生效，打緊嗰局照舊，同步俾所有人</li>
+          <li>每行有「−／金額／+」調 top up 金額（500 步進），撳「加金額」先確認入籌碼，唔會一撳即加：房主可以幫任何人（真人／Bot），真人可以幫自己；唔影響已落注同邊池，總贏輸照計（top up 唔當贏），log 有記錄</li>
+          <li>舊嘅「Bot 風格」下拉區同「幫 Bot top up」掣區移除，唔再重複；打緊牌嗰陣列表喺枱下面照樣用到</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · 防熄屏同即刻重連</span>
         <ul>
           <li>入咗房之後螢幕唔會自動熄（支援嘅瀏覽器），減少熄屏斷線；離開房間會回復正常</li>
@@ -1107,7 +1121,6 @@
     </details>
     <div id="lobbyActions"></div>
     <div class="topup-box" id="lobbyTopup"></div>
-    <div class="topup-box" id="botTopupBox" hidden></div>
     <details class="manual-box" id="manualInviteBox" hidden>
       <summary>手動邀請朋友（邀請碼／回覆碼）<span class="howto-hint">朋友自動入唔到房先用，㩒嚟展開</span></summary>
       <ol class="steps">
@@ -1654,8 +1667,14 @@ HostCore.prototype.updateSettings=function(bySeatId,partial){
   if(Number.isInteger(partial.startingStack)&&partial.startingStack%TOPUP_UNIT===0)
     s.startingStack=Math.max(TOPUP_UNIT,Math.min(20000,partial.startingStack));
   if(Array.isArray(partial.botStyles)){
-    for(var i=0;i<this.bots.length;i++)
-      if(BOT_STYLES[partial.botStyles[i]])s.botStyles[i]=partial.botStyles[i];
+    for(var i=0;i<this.bots.length;i++){
+      if(BOT_STYLES[partial.botStyles[i]]&&s.botStyles[i]!==partial.botStyles[i]){
+        s.botStyles[i]=partial.botStyles[i];
+        this.addLog("房主改 Bot "+this.bots[i].name+" 風格做 "
+          +BOT_STYLES[partial.botStyles[i]].label+"（下一局生效"
+          +(this.handInProgress()?"，今局照舊":"")+"）。");
+      }
+    }
   }
   if(s.startingStack!==oldStart&&this.phase==="lobby"&&this.handNo===0){
     var v=s.startingStack;
@@ -1674,7 +1693,7 @@ HostCore.prototype.topUp=function(bySeatId,amount,targetSeatId){
     if(bySeatId!=="host")return false;      /* 只有房主可以幫 bot 補碼 */
     entry=this.botBySeat(target);
   }else{
-    if(target!==bySeatId)return false;      /* 真人只可以 top up 自己 */
+    if(target!==bySeatId&&bySeatId!=="host")return false; /* 真人只可以 top up 自己，房主可以幫任何人 */
     entry=this.humanBySeat(target);
     if(!entry||entry.left)return false;
   }
@@ -1684,8 +1703,10 @@ HostCore.prototype.topUp=function(bySeatId,amount,targetSeatId){
   entry.stack+=amount;
   pl=this.playerBySeat(target);
   if(pl)pl.stack+=amount;                   /* 即時加 stack；bet/totalBet/pot 不變，side pot 不受影響 */
-  this.addLog(entry.name+" top up +"+fmt(amount)+"，而家籌碼 "+fmt(entry.stack)
-    +(pl&&pl.allIn&&this.handInProgress()?"（本局已 all-in，呢啲籌碼下一局先用得）":"")+"。");
+  this.addLog((bySeatId==="host"&&target!=="host"?"房主幫 "+entry.name+" top up +"
+      :entry.name+" top up +")+fmt(amount)+"，而家籌碼 "+fmt(entry.stack)
+    +(pl&&pl.allIn&&this.handInProgress()?"（本局已 all-in，呢啲籌碼下一局先用得）":"")
+    +"，總贏輸照計（top up 唔當贏）。");
   this.broadcast();
   return true;
 };
@@ -2977,7 +2998,7 @@ var NET={role:null,hostCore:null,hostConn:null,conns:{},connSeat:{},
 /* 連接各階段嘅 timeout：任何一階段冇回應都唔會無限等，
    唔通就出錯誤訊息加「重試」同「改用手動連接」掣。 */
 var TIMEOUTS={brokerOpen:6000,hostWait:9000,guestWait:15000,stateWait:7000,iceGather:4000};
-var LOCAL={selected:{},drawKey:"",topupAmount:500,botTopupAmount:500,
+var LOCAL={selected:{},drawKey:"",topupAmount:500,rowTopup:{},
   settingsSig:"",lobbySig:"",botTopupSig:"",lastPhase:"",raiseKey:"",raiseValue:null,
   nameEdited:false,chatSig:"",chatToastLastId:null,voiceSig:"",manualBoxInit:false,rehostArm:false,
   renameDirty:false,renamePending:false,renameFrom:"",
@@ -3365,19 +3386,6 @@ function renderSettings(view){
     [["on","開（開局補到起始籌碼）"],["off","關（輸晒先補）"]],s.autoTopUpBots?"on":"off");
   html+=segHTML("行動計時","turnTimer",
     [["off","關"],["on","30 秒 + Timebank"]],s.turnTimer?"on":"off");
-  if(view.botsPreview.length){
-    html+='<div class="bot-pickers"><span class="set-label">Bot 風格</span>'
-      +view.botsPreview.map(function(b){
-        return '<label class="bot-picker">'+esc(b.name)
-          +'<select data-bot-style="'+b.slot+'" aria-label="'+esc(b.name)+' 嘅風格">'
-          +BOT_STYLE_KEYS.map(function(k){
-            return '<option value="'+k+'"'+(b.styleKey===k?" selected":"")+">"+BOT_STYLES[k].label+"</option>";
-          }).join("")+"</select></label>";
-      }).join("")+"</div>"
-      +'<span class="set-status">Bot 風格差距：<b>緊</b>少入池、大注多 fold；<b>鬆／被動</b>多跟注（被動好少加注）；<b>兇</b>多落注、加注同 bluff；<b>平衡</b>跟牌力同 pot odds 行。</span>';
-  }else{
-    html+='<span class="set-status">而家冇 bot 補位（坐枱真人已經夠枱面人數）。</span>';
-  }
   html+='<span class="set-status">真人 <b>'+counts.humans+"/"+counts.maxHumans
     +"</b>（坐枱玩家 "+counts.players+"/"+MAX_SEATS+" · 觀眾 "+counts.spectators
     +"），枱面 <b>"+view.effectiveTotal+" 人</b>（坐枱真人 "+counts.seated
@@ -3425,7 +3433,8 @@ function renderRoom(view){
     +(view.handNo?'<span class="pill">第 <b>'+view.handNo+"</b> 局</span>":"")
     +'<span class="pill">'+esc(settingsSummary(view.locked||view.settings))+"</span>";
   var showList=view.phase==="lobby";
-  $("playerList").hidden=!showList;
+  /* 玩家列表打緊牌都 show（喺枱下面）：直接改 Bot 風格／top up，唔使舊區塊 */
+  $("playerList").hidden=false;
   /* 大堂改名：顯示自己而家個名；打緊字嗰陣唔好俾同步覆寫，
      房主確認咗（名變咗，包括同名自動加數字）先更新欄位同報已同步 */
   var renameBox=$("renameBox"),renameInput=$("renameInput");
@@ -3447,7 +3456,19 @@ function renderRoom(view){
       }
     }
   }
-  if(showList){
+  {
+    var topupBtn=function(seatId,name){
+      var amt=LOCAL.rowTopup[seatId]||500;
+      return '<span class="row-topup-ctl" role="group" aria-label="幫 '+esc(name)+' top up">'
+        +'<button type="button" class="row-topup-step" data-row-topup-step="-500" data-seat="'+esc(seatId)
+        +'" aria-label="減少 top up 金額 500">−</button>'
+        +'<button type="button" class="row-topup-confirm" data-row-topup-confirm="'+esc(seatId)
+        +'" data-name="'+esc(name)
+        +'" aria-label="確認幫 '+esc(name)+' top up '+fmt(amt)
+        +'" title="用 −／+ 調金額（500 步進），撳呢度先確認入籌碼">加 '+fmt(amt)+"</button>"
+        +'<button type="button" class="row-topup-step" data-row-topup-step="500" data-seat="'+esc(seatId)
+        +'" aria-label="增加 top up 金額 500">＋</button></span>';
+    };
     var humanRow=function(h){
       return "<li><span class=\"who-name\">"+esc(h.name)+"</span>"
         +(h.isHost?'<span class="tag host">房主</span>':"")
@@ -3456,6 +3477,7 @@ function renderRoom(view){
         +(!h.connected?'<span class="tag off">斷線</span>':"")
         +(h.waiting?'<span class="tag wait">等下一局</span>':"")
         +'<span class="stack">籌碼 '+fmt(h.stack)+"</span>"+totalNetSpan(h.totalNet)
+        +((view.isHost||h.seatId===view.youSeatId)?topupBtn(h.seatId,h.name):"")
         +(view.isHost&&!h.connected&&!h.isHost
           ?'<button type="button" class="kick-btn" data-kick="'+esc(h.seatId)+'">移除'
             +(h.spectator?"觀眾位":"座位")+"</button>":"")
@@ -3463,16 +3485,38 @@ function renderRoom(view){
     };
     var playerRows=view.humans.filter(function(h){return !h.spectator;})
       .map(humanRow).join("");
-    playerRows+=view.botsPreview.map(function(b){
-      return "<li><span class=\"who-name\">"+esc(b.name)+'</span><span class="tag bot">Bot · '
-        +esc(b.styleLabel)+'</span><span class="stack">籌碼 '+fmt(b.stack)+"</span>"
-        +totalNetSpan(b.totalNet)+"</li>";
+    /* 打緊牌用今局 bot 行（風格下拉 show 下一局設定）；大堂用預覽 bot */
+    var botRowsData=(view.phase==="game"&&view.game)
+      ?view.game.players.filter(function(pl){return pl.kind==="bot";}).map(function(pl){
+          var sk=(view.settings.botStyles&&view.settings.botStyles[pl.slot])||pl.styleKey||"balanced";
+          return{seatId:pl.seatId,slot:pl.slot,name:pl.name,stack:pl.stack,
+            totalNet:pl.totalNet,styleKey:sk,
+            styleLabel:(BOT_STYLES[sk]||BOT_STYLES.balanced).label};
+        })
+      :view.botsPreview;
+    playerRows+=botRowsData.map(function(b){
+      var styleCtl=view.isHost
+        ?'<span class="tag bot">Bot</span><select class="bot-style-select" data-bot-style="'+b.slot
+          +'" aria-label="'+esc(b.name)+' 嘅風格（下一局生效）" title="改 Bot 風格，下一局生效">'
+          +BOT_STYLE_KEYS.map(function(k){
+            return '<option value="'+k+'"'+(b.styleKey===k?" selected":"")+">"+BOT_STYLES[k].label+"</option>";
+          }).join("")+"</select>"
+        :'<span class="tag bot">Bot · '+esc(b.styleLabel)+"</span>";
+      return "<li><span class=\"who-name\">"+esc(b.name)+"</span>"+styleCtl
+        +'<span class="stack">籌碼 '+fmt(b.stack)+"</span>"
+        +totalNetSpan(b.totalNet)
+        +(view.isHost?topupBtn(b.seatId,b.name):"")
+        +"</li>";
     }).join("");
     var spectatorRows=view.humans.filter(function(h){return h.spectator;})
       .map(humanRow).join("");
     $("playerList").innerHTML=
       '<div class="lobby-group"><h3>玩家（坐枱）'+counts.players+"/"+MAX_SEATS
       +(view.botCount?" · Bot 補位 "+view.botCount:"")+"</h3>"
+      +'<p class="lobby-hint">'
+      +(view.isHost?"喺列表直接改 Bot 風格（下一局生效）；幫任何人 top up 就用 −／+ 調金額，撳「加金額」先確認。"
+        :"幫自己 top up 就用 −／+ 調金額，撳「加金額」先確認；Bot 風格由房主改，下一局生效。")
+      +"確認後即時入籌碼，唔影響已落注同邊池，總贏輸照計。</p>"
       +'<ul class="player-list">'+playerRows+"</ul></div>"
       +'<div class="lobby-group"><h3>觀眾／聊天 '+counts.spectators+"</h3>"
       +(spectatorRows
@@ -3507,30 +3551,6 @@ function renderRoom(view){
       $("lobbyActions").innerHTML="";
       $("lobbyTopup").hidden=true;
       $("lobbyTopup").innerHTML="";
-    }
-  }
-  /* 房主幫 bot 補碼 */
-  var botBox=$("botTopupBox");
-  if(!view.isHost){botBox.hidden=true;botBox.innerHTML="";}
-  else{
-    var botsInGame=view.game?view.game.players.filter(function(p){return p.kind==="bot";}):[];
-    var botRows=(view.phase==="game"?botsInGame:view.botsPreview);
-    var sig2=JSON.stringify([view.phase,botRows.map(function(b){return[b.seatId,b.stack];})]);
-    if(sig2!==LOCAL.botTopupSig){
-      LOCAL.botTopupSig=sig2;
-      botBox.hidden=false;
-      botBox.innerHTML=botRows.length
-        ?'<div class="row"><span class="title">幫 Bot top up（房主）</span>'
-          +botRows.map(function(b){
-            return '<button type="button" class="quick-btn" data-bot-topup="'+esc(b.seatId)+'">'
-              +esc(b.name)+" +500（"+fmt(b.stack)+"）</button>";
-          }).join("")
-          +'<span class="stepper"><button type="button" data-bot-topup-step="-500" aria-label="全部 bot 金額減少 500">−</button>'
-          +'<span class="amt bot-topup-amt">'+fmt(LOCAL.botTopupAmount)+'</span>'
-          +'<button type="button" data-bot-topup-step="500" aria-label="全部 bot 金額增加 500">＋</button></span>'
-          +'<button type="button" class="confirm-btn" data-bot-topup-all="1">全部 Bot +<span class="bot-topup-amt">'
-          +fmt(LOCAL.botTopupAmount)+"</span></button></div>"
-        :'<div class="row"><span class="title">幫 Bot top up（房主）</span><span class="muted">而家冇 bot。</span></div>';
     }
   }
 }
@@ -7485,22 +7505,25 @@ function initUI(){
       sndChips(LOCAL.topupAmount,false,0);
       sendIntent({type:"topup",amount:LOCAL.topupAmount});return;
     }
-    var botTop=e.target.closest("[data-bot-topup]");
-    if(botTop){
-      sendIntent({type:"topup",amount:500,targetSeatId:botTop.getAttribute("data-bot-topup")});
+    var rowStep=e.target.closest("[data-row-topup-step]");
+    if(rowStep){
+      var rSeat=rowStep.getAttribute("data-seat");
+      LOCAL.rowTopup[rSeat]=Math.max(TOPUP_UNIT,Math.min(TOPUP_MAX,
+        (LOCAL.rowTopup[rSeat]||500)+(+rowStep.getAttribute("data-row-topup-step"))));
+      var ctl=rowStep.closest(".row-topup-ctl");
+      var confirmBtn=ctl?ctl.querySelector("[data-row-topup-confirm]"):null;
+      if(confirmBtn){confirmBtn.textContent="加 "+fmt(LOCAL.rowTopup[rSeat]);
+        confirmBtn.setAttribute("aria-label","確認幫 "+(confirmBtn.getAttribute("data-name")||"")
+          +" top up "+fmt(LOCAL.rowTopup[rSeat]));}
       return;
     }
-    var botStep=e.target.closest("[data-bot-topup-step]");
-    if(botStep){
-      LOCAL.botTopupAmount=Math.max(TOPUP_UNIT,Math.min(TOPUP_MAX,
-        LOCAL.botTopupAmount+(+botStep.getAttribute("data-bot-topup-step"))));
-      document.querySelectorAll(".bot-topup-amt").forEach(function(el){
-        el.textContent=fmt(LOCAL.botTopupAmount);
-      });
+    var rowTop=e.target.closest("[data-row-topup-confirm]");
+    if(rowTop){
+      var tSeat=rowTop.getAttribute("data-row-topup-confirm");
+      var tAmt=LOCAL.rowTopup[tSeat]||500;
+      sndChips(tAmt,false,0);
+      sendIntent({type:"topup",amount:tAmt,targetSeatId:tSeat});
       return;
-    }
-    if(e.target.closest("[data-bot-topup-all]")){
-      sendIntent({type:"topupAllBots",amount:LOCAL.botTopupAmount});return;
     }
     var preBtn=e.target.closest("[data-preact]");
     if(preBtn&&view){
