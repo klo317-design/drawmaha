@@ -961,6 +961,11 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-15 · 人聲跟返 action</span>
+        <ul>
+          <li>預錄人聲（Check／Call／Fold／Bet／Raise／All in 同 Chinglish「Nice hand sir」）播放加速約 1.35 倍，保留音高唔變電子聲</li>
+          <li>唔再排隊：新 action 嚟嗰陣上一句未播完即刻打斷，永遠播最新嗰句，唔會積壓落後牌局</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · 移除重複 Top up 區塊</span>
         <ul>
           <li>「Top up 自己籌碼」區塊（+500／+1,000／+2,000、−／金額／+、加掣同說明）移除，大堂同打緊牌 dock 都唔再同玩家列表重複 show</li>
@@ -5258,6 +5263,8 @@ var SND_VOICE_IDS={
   check:"voiceCheck",call:"voiceCall",fold:"voiceFold",
   bet:"voiceBet",raise:"voiceRaise",allin:"voiceAllin",nicehand:"voiceNiceHand"
 };
+/* 人聲加速跟返牌局節奏（連 Nice hand sir 一齊）；保留音高，唔變電子聲 */
+var SND_VOICE_RATE=1.35;
 /* 金額彈大字顯示（例如 BET 200），唔遮住操作 */
 function sndShowActionPop(display,sub,ms){
   var el=$("actionPop");
@@ -5300,6 +5307,10 @@ function sndPlayNextVoice(){
     el.pause();
     el.currentTime=0;
     el.volume=sndVoiceVolume(item.priority);
+    el.playbackRate=SND_VOICE_RATE;
+    el.preservesPitch=true;
+    el.mozPreservesPitch=true;
+    el.webkitPreservesPitch=true;
   }catch(e){}
   var finished=false;
   function done(){
@@ -5312,8 +5323,8 @@ function sndPlayNextVoice(){
   }
   el.addEventListener("ended",done);
   el.addEventListener("error",done);
-  /* 保底：萬一 ended 事件冇嚟，唔好塞住之後嘅行動聲 */
-  setTimeout(done,2600);
+  /* 保底：萬一 ended 事件冇嚟，唔好塞住之後嘅行動聲（加速後最長約 1 秒） */
+  setTimeout(done,1700);
   try{
     var promise=el.play();
     if(promise&&promise.catch)promise.catch(function(){done();});
@@ -5321,7 +5332,8 @@ function sndPlayNextVoice(){
 }
 /* 播一段預錄英文行動聲。回傳 true 即係有出聲或者有彈字（音效需要錯開）。
    未㩒過掣唔播錄音（瀏覽器會擋自動播放），但金額大字照顯示。
-   All in 優先：清走排隊中嘅舊行動，即刻播；試聲序列唔受影響。 */
+   唔排隊：新行動即刻打斷未播完嘅上一句，永遠播最新嗰句，跟返牌局；
+   只有試聲序列（sequence）先順序播。 */
 function sndAnnounce(key,opts){
   opts=opts||{};
   if(!SND_VOICE_IDS[key])return false;
@@ -5334,16 +5346,16 @@ function sndAnnounce(key,opts){
     return true;
   }
   var item={key:key,display:opts.display||"",priority:!!opts.priority};
-  if(item.priority&&!opts.sequence){
+  if(opts.sequence){
+    SND.voiceQueue.push(item);
+  }else{
+    /* 最新行動即刻打斷上一句，唔排隊積壓 */
     SND.voiceQueue=[item];
     if(SND.voiceCurrent){
       SND.voiceGen++;
       try{SND.voiceCurrent.pause();SND.voiceCurrent.currentTime=0;}catch(e){}
       SND.voiceCurrent=null;
     }
-  }else{
-    SND.voiceQueue.push(item);
-    while(SND.voiceQueue.length>3)SND.voiceQueue.shift();
   }
   sndPlayNextVoice();
   return true;
