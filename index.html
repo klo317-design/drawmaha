@@ -944,6 +944,11 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-15 · 防熄屏同即刻重連</span>
+        <ul>
+          <li>入咗房之後螢幕唔會自動熄（支援嘅瀏覽器），減少熄屏斷線；離開房間會回復正常</li>
+          <li>客人斷線後，網絡返嚟或者切返入呢頁會即刻自動重連返自己個位，唔使等</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · 橢圓枱介面</span>
         <ul>
           <li>枱面改做橢圓綠色 poker 枱：玩家圍住枱邊坐，彩色頭像圓圈＋名牌顯示名同籌碼，5 張牌喺名牌上面</li>
@@ -2967,7 +2972,8 @@ var NET={role:null,hostCore:null,hostConn:null,conns:{},connSeat:{},
   attemptSeq:0,retryFn:null,manualFn:null,connecting:false,
   lastManualInvite:"",lastManualReply:"",
   pendingRestore:null,hostResumed:false,hostBrokerToken:"",saveTimer:null,
-  autoReconnectOn:false,autoReconnectAttempts:0,autoReconnectTimer:null};
+  autoReconnectOn:false,autoReconnectAttempts:0,autoReconnectTimer:null,
+  autoReconnectAttempting:false};
 /* 連接各階段嘅 timeout：任何一階段冇回應都唔會無限等，
    唔通就出錯誤訊息加「重試」同「改用手動連接」掣。 */
 var TIMEOUTS={brokerOpen:6000,hostWait:9000,guestWait:15000,stateWait:7000,iceGather:4000};
@@ -2979,6 +2985,54 @@ var LOCAL={selected:{},drawKey:"",topupAmount:500,botTopupAmount:500,
   allinArm:"",allinArmTimer:null,
   historyOpen:null,historyDetail:{},historyLoading:{},historySig:"",
   historyDetailShownSig:"",historyRoomCode:""};
+
+/* 防熄屏斷線：入咗房（大堂或打緊牌）而且頁面可見時申請 Screen Wake Lock，
+   螢幕唔自動熄；離開房間／頁面隱藏就釋放，返到可見而且仲喺房就重新申請。
+   瀏覽器唔支援或者申請失敗就靜靜跳過，唔出提示、唔加掣。 */
+var wakeLockSentinel=null,wakeLockRequesting=false;
+function requestWakeLock(){
+  if(wakeLockSentinel||wakeLockRequesting)return;
+  if(!NET.role||NET.intentionalLeave)return;
+  if(typeof document!=="undefined"&&document.hidden)return;
+  if(typeof navigator==="undefined"||!navigator.wakeLock
+     ||typeof navigator.wakeLock.request!=="function")return;
+  wakeLockRequesting=true;
+  try{
+    var req=navigator.wakeLock.request("screen");
+    if(!req||typeof req.then!=="function"){wakeLockRequesting=false;return;}
+    req.then(function(sentinel){
+      wakeLockRequesting=false;
+      if(!sentinel)return;
+      /* 申請期間已經離開房間／頁面隱藏：即刻釋放，唔好 hold 住 */
+      if(!NET.role||NET.intentionalLeave
+         ||(typeof document!=="undefined"&&document.hidden)){
+        try{
+          var rp=sentinel.release();
+          if(rp&&rp.catch)rp.catch(function(){});
+        }catch(e){}
+        return;
+      }
+      wakeLockSentinel=sentinel;
+      /* 瀏覽器自動釋放（例如切 app）：清走 reference，
+         返到可見時先識重新申請，唔會以為仲 hold 住 */
+      if(sentinel.addEventListener)
+        sentinel.addEventListener("release",function(){
+          if(wakeLockSentinel===sentinel)wakeLockSentinel=null;
+        });
+      if(sentinel.released&&wakeLockSentinel===sentinel)
+        wakeLockSentinel=null;
+    },function(){wakeLockRequesting=false;});
+  }catch(e){wakeLockRequesting=false;}
+}
+function releaseWakeLock(){
+  var sentinel=wakeLockSentinel;
+  wakeLockSentinel=null;
+  if(!sentinel)return;
+  try{
+    var rp=sentinel.release();
+    if(rp&&rp.catch)rp.catch(function(){});
+  }catch(e){}
+}
 
 function $(id){return document.getElementById(id);}
 function setConn(text,mode){
@@ -4301,6 +4355,7 @@ function handleView(view){
     }
   });
   stopGuestAutoReconnect();
+  requestWakeLock();
   if(view.isHost)scheduleSaveHostSession();
   clearTimeout(NET.joinTimer);
   clearTimeout(NET.createTimer);
@@ -6309,6 +6364,7 @@ function hostReady(name){
       onHostView:handleView});
   }
   NET.hostCore.broadcast();
+  requestWakeLock();
   saveHostSessionNow();
   updateResumeBox();
 }
@@ -6323,6 +6379,7 @@ function openManualEntry(focusId){
 function createFailed(reason){
   var wasResumed=NET.hostResumed;
   cleanupPeer();
+  releaseWakeLock();
   NET.role=null;
   NET.hostCore=null;
   NET.lineStatus="";
@@ -6631,6 +6688,7 @@ var AUTO_RECONNECT_MAX=36;
 function stopGuestAutoReconnect(){
   NET.autoReconnectOn=false;
   NET.autoReconnectAttempts=0;
+  NET.autoReconnectAttempting=false;
   clearTimeout(NET.autoReconnectTimer);
   NET.autoReconnectTimer=null;
 }
@@ -6645,6 +6703,7 @@ function scheduleGuestAutoReconnect(delayMs){
   if(!NET.autoReconnectOn||NET.intentionalLeave)return;
   clearTimeout(NET.autoReconnectTimer);
   NET.autoReconnectTimer=setTimeout(function(){
+    NET.autoReconnectTimer=null;
     if(!NET.autoReconnectOn||NET.intentionalLeave||NET.role!=="guest")return;
     if(NET.autoReconnectAttempts>=AUTO_RECONNECT_MAX){
       stopGuestAutoReconnect();
@@ -6653,10 +6712,26 @@ function scheduleGuestAutoReconnect(delayMs){
       return;
     }
     NET.autoReconnectAttempts++;
+    NET.autoReconnectAttempting=true;
     cleanupPeer();
     NET.joined=false;
     joinRoom(true);
+    /* joinRoom 同步失敗／提早 return 嗰陣唔好卡住 attempting 旗 */
+    if(!NET.connecting&&!NET.joined)NET.autoReconnectAttempting=false;
   },delayMs==null?6000:delayMs);
+}
+/* 網絡返嚟（online）或者切返入頁面（visible）即刻重連：
+   將等緊嗰次嘗試提前到約 300ms，唔使等原本 6 秒計時
+   （手機切 app 後計時器會俾系統拖慢）。
+   只限客人自動重連進行緊嗰陣：手動連接、主動離開、房主都唔受影響；
+   正進行緊一次連接嘗試就唔打斷、唔疊加；attempts 計數唔重置，
+   上限 AUTO_RECONNECT_MAX 不變。 */
+function expediteGuestAutoReconnect(){
+  if(!NET.autoReconnectOn||NET.intentionalLeave||NET.role!=="guest")return;
+  if(NET.transportKind==="manual")return;
+  if(NET.connecting||NET.autoReconnectAttempting)return;
+  if(NET.autoReconnectAttempts>=AUTO_RECONNECT_MAX)return;
+  scheduleGuestAutoReconnect(300);
 }
 
 /* 客人連接（自動／手動共用）。
@@ -6692,6 +6767,7 @@ function handleGuestConn(conn,ctx){
       NET.intentionalLeave=true;
       clearTimeout(NET.joinTimer);
       cleanupPeer();
+      releaseWakeLock();
       NET.role=null;
       $("entryPanel").hidden=false;
       $("roomPanel").hidden=true;
@@ -6732,6 +6808,7 @@ function handleGuestConn(conn,ctx){
   });
 }
 function joinFailed(isReconnect,reason){
+  NET.autoReconnectAttempting=false;
   cleanupPeer();
   setEntryConnecting(false);
   if(isReconnect){
@@ -6743,6 +6820,7 @@ function joinFailed(isReconnect,reason){
     if(auto)scheduleGuestAutoReconnect(6000);
     return;
   }
+  releaseWakeLock();
   NET.role=null;
   NET.lineStatus="";
   setConn("連唔到房主","warn");
@@ -6970,6 +7048,7 @@ function cancelConnecting(){
   NET.attemptSeq++;
   stopProbe();
   cleanupPeer();
+  releaseWakeLock();
   NET.role=null;NET.hostCore=null;NET.joined=false;
   NET.transportKind=null;NET.lineStatus="";
   setEntryConnecting(false);
@@ -6986,6 +7065,7 @@ function leaveRoom(){
   NET.intentionalLeave=true;
   NET.attemptSeq++;
   stopGuestAutoReconnect();
+  releaseWakeLock();
   stopVoiceLocal(true);
   stopProbe();
   storageSet("sessionStorage",HOST_ACTIVE_KEY,null);
@@ -7148,7 +7228,17 @@ function initUI(){
   /* refresh／閂頁前即刻存低房主快照，入返先接管得返 */
   window.addEventListener("pagehide",function(){saveHostSessionNow();});
   document.addEventListener("visibilitychange",function(){
-    if(document.hidden)saveHostSessionNow();
+    if(document.hidden){
+      saveHostSessionNow();
+      releaseWakeLock();
+    }else{
+      /* 切返入嚟：仲喺房就重新防熄屏；客人斷線等緊重連就即刻試 */
+      if(NET.role&&!NET.intentionalLeave)requestWakeLock();
+      expediteGuestAutoReconnect();
+    }
+  });
+  window.addEventListener("online",function(){
+    expediteGuestAutoReconnect();
   });
   $("joinBtn").addEventListener("click",function(){joinRoom(false);});
   $("entryRetryBtn").addEventListener("click",function(){
@@ -7270,9 +7360,11 @@ function initUI(){
     stopGuestAutoReconnect();
     NET.autoReconnectOn=true;
     NET.autoReconnectAttempts=0;
+    NET.autoReconnectAttempting=true;
     cleanupPeer();
     NET.joined=false;
     joinRoom(true);
+    if(!NET.connecting&&!NET.joined)NET.autoReconnectAttempting=false;
   });
   $("copyInviteLinkBtn").addEventListener("click",function(){
     copyTextToClipboard(inviteLink(NET.roomCode),this,"已複製邀請連結");
@@ -7490,6 +7582,8 @@ var DrawmahaMP={HostCore:HostCore,eval5:eval5,bestOmaha:bestOmaha,
     freshRoom:freshRoom,updateResumeBox:updateResumeBox,
     startGuestAutoReconnect:startGuestAutoReconnect,
     stopGuestAutoReconnect:stopGuestAutoReconnect,
+    expediteGuestAutoReconnect:expediteGuestAutoReconnect,
+    requestWakeLock:requestWakeLock,releaseWakeLock:releaseWakeLock,
     createManualRoom:createManualRoom,joinManual:joinManual,
     generateManualInvite:generateManualInvite,completeManualReply:completeManualReply,
     VOICE:VOICE,joinVoice:joinVoice,leaveVoice:leaveVoice,toggleMute:toggleMute,
