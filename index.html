@@ -961,6 +961,11 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-15 · Bot 名隨機抽</span>
+        <ul>
+          <li>Bot 名池改做 10 個：0 sir、Kny、老友記、健sir、俊仔、Jason大魚、康師傅、富仔、Pussyman、P7；開房嗰陣隨機抽入 bot，唔重覆，亦避開真人已經用咗嘅名（大小寫唔同都當撞名）</li>
+          <li>同一間房 bot 名抽完就定落嚟，唔會每局亂跳，房主 refresh 恢復返同一間房都保留；之後有真人用咗 bot 個名，先隨機換另一個未用嘅池內名。房主預設名 ABC 不變</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · One Open 入下一輪收埋</span>
         <ul>
           <li>換 1 張 One Open 抽到嘅明牌，玩家留低之後只會喺換牌期間短暫公開；一入下一輪下注（Turn／River action 開始）即刻反返暗牌，唔再俾其他人／觀眾睇，真人同 Bot 一樣</li>
@@ -1235,18 +1240,31 @@ var STAGE_NAME={
   turn:["轉牌","Turn"], draw2:["Turn 後換牌","Turn Draw"], river:["河牌","River"],
   showdown:["攤牌","Showdown"], over:["本局結束",""]
 };
-/* 預設玩家名：房主用第一個，入房真人同 bot 補位依次用未用過嘅名，全部可以自己改 */
+/* 預設真人名：房主用第一個（ABC），入房真人依次用未用過嘅名，全部可以自己改 */
 var DEFAULT_NAMES=["ABC","健SIR","KNY","JASON大魚","0 SIR"];
 var FALLBACK_NAMES=["小志","阿May","阿強","美玲","肥仔","Karen"];
-var BOT_NAME_POOL=DEFAULT_NAMES.slice(1).concat(FALLBACK_NAMES);
+/* Bot 名池（2026-12-15 指定 10 個）：開房嗰陣隨機抽入 bot，唔重覆，
+   避開真人已用名；抽完定落嚟，唔會每局／每次同步亂跳 */
+var BOT_NAME_POOL=["0 sir","Kny","老友記","健sir","俊仔","Jason大魚","康師傅","富仔","Pussyman","P7"];
+/* 撞名比較唔分大小寫：「健SIR」（真人預設）同「健sir」（bot）當同一個名 */
+function nameKey(name){return String(name||"").trim().toLowerCase();}
+/* 池入面未俾 usedKeys 佔用嘅名，洗勻隨機次序俾開房抽名／撞名換名用 */
+function shuffledBotNames(usedKeys){
+  var pool=BOT_NAME_POOL.filter(function(n){return !usedKeys[nameKey(n)];});
+  for(var i=pool.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1)),t=pool[i];pool[i]=pool[j];pool[j]=t;
+  }
+  return pool;
+}
+/* Bot 性格參數跟座位 slot，唔跟名：名係開房隨機抽，性格照舊分佈 */
 var BOT_DEFS=[
-  {name:"健SIR",loose:0.16,aggro:0.75},
-  {name:"KNY",loose:-0.10,aggro:0.35},
-  {name:"JASON大魚",loose:0.22,aggro:0.45},
-  {name:"0 SIR",loose:0.02,aggro:0.60},
-  {name:"小志",loose:-0.04,aggro:0.50},
-  {name:"阿May",loose:0.10,aggro:0.65},
-  {name:"阿強",loose:-0.02,aggro:0.55}
+  {loose:0.16,aggro:0.75},
+  {loose:-0.10,aggro:0.35},
+  {loose:0.22,aggro:0.45},
+  {loose:0.02,aggro:0.60},
+  {loose:-0.04,aggro:0.50},
+  {loose:0.10,aggro:0.65},
+  {loose:-0.02,aggro:0.55}
 ];
 var BOT_STYLES={
   balanced:{label:"平衡",loose:0,aggro:0,bluff:1,size:1,draw:0},
@@ -1377,8 +1395,12 @@ function HostCore(opts){
   this.humans=[{seatId:"host",name:sanitizeName(opts.hostName),stack:this.settings.startingStack,
     chipIn:this.settings.startingStack,
     connected:true,isHost:true,left:false,send:opts.onHostView||null}];
+  /* 開房即刻由名池隨機抽 bot 名（唔重覆、避開房主名），之後定落嚟 */
+  var botUsed={};botUsed[nameKey(this.humans[0].name)]=true;
+  var botNames=shuffledBotNames(botUsed);
   this.bots=BOT_DEFS.map(function(b,i){
-    return{seatId:"bot"+(i+1),slot:i,name:b.name,loose:b.loose,aggro:b.aggro,stack:1000,chipIn:1000};
+    return{seatId:"bot"+(i+1),slot:i,name:botNames[i]||("Bot"+(i+1)),
+      loose:b.loose,aggro:b.aggro,stack:1000,chipIn:1000};
   });
   this.phase="lobby";           /* lobby | game */
   this.game=null;
@@ -1536,22 +1558,32 @@ HostCore.prototype.renameHuman=function(seatId,rawName){
   this.broadcast();
   return true;
 };
-/* Bot 補位依次用健SIR、KNY、JASON大魚、0 SIR……跳過真人已經用咗嘅名，唔夠先用後備名。
-   本局進行中唔改名，避免同枱面顯示唔一致；下一局開始前會再排過。 */
+/* Bot 名開房嗰陣已經隨機抽好，呢度只做撞名修正：名仲用得（唔撞真人、
+   唔同其他 bot 重覆）就保留唔郁；撞咗先由名池隨機抽另一個未用嘅名換，
+   池俾真人用晒先用 Bot1、Bot2……後備名。本局進行中唔改名，避免同枱面
+   顯示唔一致；下一局開始前會再檢查。 */
 HostCore.prototype.refreshBotNames=function(){
   if(this.handInProgress())return;
-  var used={};
-  this.humans.forEach(function(h){if(!h.left)used[h.name]=true;});
-  var pool=BOT_NAME_POOL.filter(function(n){return !used[n];});
+  var self=this,used={};
+  this.humans.forEach(function(h){if(!h.left)used[nameKey(h.name)]=true;});
+  var keep=this.bots.map(function(b){
+    var k=nameKey(b.name);
+    if(b.name&&!used[k]){used[k]=true;return b.name;}
+    return null;
+  });
+  var spare=shuffledBotNames(used);
   this.bots.forEach(function(b,i){
-    var name=pool[i];
-    if(!name){
-      var k=i+1;
-      while(used["Bot"+k]||pool.indexOf("Bot"+k)>=0)k++;
-      name="Bot"+k;
+    if(!keep[i]){
+      var name=spare.shift();
+      if(!name){
+        var k=1;
+        while(used["bot"+k])k++;
+        name="Bot"+k;
+      }
+      used[nameKey(name)]=true;
+      b.name=name;
     }
-    used[name]=true;
-    b.name=name;
+    if(self.standingsArchive[b.seatId])self.standingsArchive[b.seatId].name=b.name;
   });
 };
 
@@ -2943,6 +2975,9 @@ HostCore.prototype.restoreSnapshot=function(snap){
     snap.bots.forEach(function(b){
       var bot=b&&self.botBySeat(b.seatId);
       if(bot){
+        /* 保留開房抽好嘅 bot 名（舊快照冇名就用今次新抽嘅）；
+           之後 broadcast 嘅 refreshBotNames 會修正撞真人／重覆嘅名 */
+        if(typeof b.name==="string"&&b.name.trim())bot.name=sanitizeName(b.name);
         bot.stack=refund[b.seatId]!=null?refund[b.seatId]
           :stackOf(b.stack,self.settings.startingStack);
         bot.chipIn=chipInOf(b.chipIn,bot.stack);
@@ -3213,7 +3248,8 @@ function saveHostSessionNow(){
         chipIn:typeof h.chipIn==="number"?h.chipIn:null,isHost:!!h.isHost};
     }),
     bots:core.bots.map(function(b){
-      return{seatId:b.seatId,stack:b.stack,chipIn:typeof b.chipIn==="number"?b.chipIn:null};
+      return{seatId:b.seatId,name:b.name,stack:b.stack,
+        chipIn:typeof b.chipIn==="number"?b.chipIn:null};
     }),
     players:core.game?core.game.players.map(function(pl){
       return{seatId:pl.seatId,stack:pl.stack,totalBet:pl.totalBet};
