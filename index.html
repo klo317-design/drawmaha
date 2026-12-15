@@ -151,6 +151,13 @@
     .player-list .row-topup-step{width:22px}
     .player-list .row-topup-confirm{min-width:52px;font-size:.8rem}
   }
+  /* Bot style 用英文全名：名／籌碼／總贏輸／top up 留第一行，
+     style 下拉或標籤唔夠位就完整落第二行，唔截斷做縮寫 */
+  .player-list li.bot-row{flex-wrap:wrap}
+  .player-list li.bot-row .bot-style-select{order:10;flex:1 1 250px;max-width:none;
+    padding:4px 10px;font-size:.84rem}
+  .player-list li.bot-row .bot-style-tag{order:10;flex:1 1 250px;white-space:normal;
+    text-align:left;line-height:1.35;border-radius:12px;padding:4px 9px}
   .lobby-hint{color:var(--muted);font-weight:700;font-size:.86rem;line-height:1.55;margin:6px 0 0}
   .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.74rem;font-weight:900;white-space:nowrap}
   .tag.host{background:var(--gold);color:#231a00}
@@ -245,8 +252,9 @@
   .minicards .card.mini .s{font-size:.72rem;font-size:clamp(.55rem,9.5cqw,.85rem)}
   .drawbadge{display:inline-block;margin-top:5px;background:rgba(232,200,90,.18);border:1px solid rgba(232,200,90,.6);
     color:var(--gold2);border-radius:999px;padding:1px 9px;font-size:.76rem;font-weight:700}
-  .styletag{display:inline-block;margin-top:3px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.35);
-    color:#e8f0e6;border-radius:999px;padding:0 8px;font-size:.72rem;font-weight:800;white-space:nowrap}
+  .styletag{display:inline-block;max-width:100%;margin-top:3px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.35);
+    color:#e8f0e6;border-radius:12px;padding:1px 8px;font-size:.72rem;font-weight:800;
+    white-space:normal;overflow-wrap:anywhere;line-height:1.3}
   .styletag.offtag{background:rgba(179,38,30,.55);border-color:rgba(255,150,140,.8);color:#fff}
 
   /* ---------- cards ---------- */
@@ -961,6 +969,12 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-15 · Bot 四種玩家風格</span>
+        <ul>
+          <li>新增 Loose Passive、Loose Aggressive、Tight Passive 同 Tight Aggressive，連同 Balanced 同原有風格，房主喺玩家列表 Bot 行下拉揀，下一局生效；style 名全部用英文全名顯示</li>
+          <li>行為真係唔同：Loose Passive 鬆入池、鍾意 call 唔 raise；Loose Aggressive 鬆加兇、多 raise／bluff；Tight Passive 緊加被動、少入池少 raise；Tight Aggressive 揀牌先入，但入咗就主動進攻</li>
+          <li>開房 default 隨機分配唔同風格，隨機池包括新四種；7 個 Bot 座位風格唔重覆，想改其他先人工較</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · Bot 風格隨機分配</span>
         <ul>
           <li>開房嗰陣每個 Bot 隨機分配唔同風格（平衡／Loose／Tight／Aggressive／Passive），唔再全部平衡；頭 5 個 Bot 風格唔重覆，多過 5 個先有個別風格出現兩次（最多兩次）</li>
@@ -1271,18 +1285,25 @@ var BOT_DEFS=[
   {loose:0.10,aggro:0.65},
   {loose:-0.02,aggro:0.55}
 ];
+/* raise = 主動 bet／raise 傾向倍率：Loose Passive／Tight Passive 就算有牌都
+   多數 check／call；Loose Aggressive／Tight Aggressive 入咗池就主動進攻。loose 影響入池同跟注
+   門檻，aggro／bluff／size 分別影響進攻頻率、bluff 同注碼大小 */
 var BOT_STYLES={
-  balanced:{label:"平衡",loose:0,aggro:0,bluff:1,size:1,draw:0},
-  loose:{label:"Loose 鬆",loose:0.18,aggro:0.02,bluff:1.3,size:0.95,draw:0.8},
-  tight:{label:"Tight 緊",loose:-0.18,aggro:0.10,bluff:0.35,size:1.1,draw:-1.2},
-  aggressive:{label:"Aggressive 兇",loose:0.04,aggro:0.45,bluff:2.2,size:1.45,draw:0.5},
-  passive:{label:"Passive 被動",loose:0.10,aggro:-0.48,bluff:0.2,size:0.65,draw:-0.6}
+  balanced:{label:"Balanced",loose:0,aggro:0,bluff:1,size:1,draw:0,raise:1},
+  loose:{label:"Loose",loose:0.18,aggro:0.02,bluff:1.3,size:0.95,draw:0.8,raise:0.9},
+  tight:{label:"Tight",loose:-0.18,aggro:0.10,bluff:0.35,size:1.1,draw:-1.2,raise:1},
+  aggressive:{label:"Aggressive",loose:0.04,aggro:0.45,bluff:2.2,size:1.45,draw:0.5,raise:1.25},
+  passive:{label:"Passive",loose:0.10,aggro:-0.48,bluff:0.2,size:0.65,draw:-0.6,raise:0.35},
+  loosePassive:{label:"Loose Passive",loose:0.30,aggro:-0.55,bluff:0.05,size:0.55,draw:1,raise:0.08},
+  looseAggressive:{label:"Loose Aggressive",loose:0.28,aggro:0.52,bluff:3,size:1.55,draw:0.9,raise:1.45},
+  tightPassive:{label:"Tight Passive",loose:-0.30,aggro:-0.42,bluff:0.02,size:0.75,draw:-1.6,raise:0.18},
+  tightAggressive:{label:"Tight Aggressive",loose:-0.20,aggro:0.42,bluff:1.1,size:1.35,draw:-0.9,raise:1.3}
 };
-var BOT_STYLE_KEYS=["balanced","loose","tight","aggressive","passive"];
-/* 開房預設風格：洗勻 5 種風格逐個派俾 bot，盡量唔重覆——
-   頭 5 個 bot 各唔同；bot 多過 5 個先開始第二輪洗牌重派，
-   每種風格最多出現兩次（7 個 bot 上限）。派完定落嚟，
-   想改其他先由房主喺玩家列表人工較 */
+var BOT_STYLE_KEYS=["balanced","loose","tight","aggressive","passive",
+  "loosePassive","looseAggressive","tightPassive","tightAggressive"];
+/* 開房預設風格：洗勻全部 9 種風格（包括 Loose Passive／Loose Aggressive／Tight Passive／Tight Aggressive）
+   逐個派俾 bot；7 個 bot 座位上限之下每個 bot 風格都唔重覆。
+   派完定落嚟，想改其他先由房主喺玩家列表人工較 */
 function randomBotStyles(count){
   var styles=[];
   while(styles.length<count){
@@ -2369,7 +2390,8 @@ HostCore.prototype.botParams=function(pl){
   var st=BOT_STYLES[pl.styleKey]||BOT_STYLES.balanced;
   return{loose:pl.loose+st.loose,
     aggro:Math.max(0.02,Math.min(1.15,pl.aggro+st.aggro)),
-    bluff:st.bluff,size:st.size,draw:st.draw};
+    bluff:st.bluff,size:st.size,draw:st.draw,
+    raise:typeof st.raise==="number"?st.raise:1};
 };
 HostCore.prototype.potLimitMaxTo=function(pl){
   var G=this.game,callAmt=Math.max(0,G.currentBet-pl.bet);
@@ -2396,7 +2418,8 @@ HostCore.prototype.botAct=function(pl){
   if(callAmt<=0){
     var betNeed=0.48-bp.aggro*0.14-bp.loose*0.10+streetAdj
       +Math.max(0,opponents-2)*0.02;
-    if(canRaise&&strength>betNeed&&Math.random()<0.35+bp.aggro*0.55){
+    if(canRaise&&strength>betNeed
+       &&Math.random()<Math.min(0.97,(0.35+bp.aggro*0.55)*bp.raise)){
       if(raiseToPot(0.45+strength*0.45+Math.random()*0.2))return;
     }
     if(canRaise&&strength<0.28&&Math.random()<bp.aggro*bp.bluff*0.10){
@@ -2412,7 +2435,8 @@ HostCore.prototype.botAct=function(pl){
   if(callAmt>=pl.stack)need+=0.06;              /* 跟注即 all-in，要更強 */
   if(callAmt>G.pot)need+=0.04;                  /* 超池注額外小心 */
   var raiseNeed=need+0.30-bp.aggro*0.13;
-  if(canRaise&&strength>raiseNeed&&Math.random()<0.25+bp.aggro*0.65){
+  if(canRaise&&strength>raiseNeed
+     &&Math.random()<Math.min(0.97,(0.25+bp.aggro*0.65)*bp.raise)){
     if(raiseToPot(0.55+strength*0.4+Math.random()*0.25))return;
   }
   if(canRaise&&strength<need-0.15&&callAmt<=G.pot*0.6
@@ -3599,12 +3623,13 @@ function renderRoom(view){
     playerRows+=botRowsData.map(function(b){
       var styleCtl=view.isHost
         ?'<span class="tag bot bot-plain">Bot</span><select class="bot-style-select" data-bot-style="'+b.slot
-          +'" aria-label="'+esc(b.name)+' 嘅風格（下一局生效）" title="改 Bot 風格，下一局生效">'
+          +'" aria-label="'+esc(b.name)+' style: '+esc(b.styleLabel)+'（下一局生效）" title="'
+          +esc(b.styleLabel)+' — 改 Bot style，下一局生效">'
           +BOT_STYLE_KEYS.map(function(k){
             return '<option value="'+k+'"'+(b.styleKey===k?" selected":"")+">"+BOT_STYLES[k].label+"</option>";
           }).join("")+"</select>"
-        :'<span class="tag bot">Bot · '+esc(b.styleLabel)+"</span>";
-      return "<li><span class=\"who-name\">"+esc(b.name)+"</span>"+styleCtl
+        :'<span class="tag bot bot-style-tag">Bot · '+esc(b.styleLabel)+"</span>";
+      return "<li class=\"bot-row\"><span class=\"who-name\">"+esc(b.name)+"</span>"+styleCtl
         +stackSpan(b.seatId,b.stack,view.isHost)
         +totalNetSpan(b.totalNet)
         +(view.isHost?topupBtn(b.seatId,b.name):"")
