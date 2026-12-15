@@ -961,6 +961,11 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-15 · Bot 風格隨機分配</span>
+        <ul>
+          <li>開房嗰陣每個 Bot 隨機分配唔同風格（平衡／Loose／Tight／Aggressive／Passive），唔再全部平衡；頭 5 個 Bot 風格唔重覆，多過 5 個先有個別風格出現兩次（最多兩次）</li>
+          <li>分配完就定落嚟，同一間房唔會每局亂跳，房主 refresh 恢復返同一間房都保留；想改其他先喺玩家列表 Bot 行下拉人工較，下一局生效</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · Bot 名隨機抽</span>
         <ul>
           <li>Bot 名池改做 10 個：0 sir、Kny、老友記、健sir、俊仔、Jason大魚、康師傅、富仔、Pussyman、P7；開房嗰陣隨機抽入 bot，唔重覆，亦避開真人已經用咗嘅名（大小寫唔同都當撞名）</li>
@@ -1274,6 +1279,21 @@ var BOT_STYLES={
   passive:{label:"Passive 被動",loose:0.10,aggro:-0.48,bluff:0.2,size:0.65,draw:-0.6}
 };
 var BOT_STYLE_KEYS=["balanced","loose","tight","aggressive","passive"];
+/* 開房預設風格：洗勻 5 種風格逐個派俾 bot，盡量唔重覆——
+   頭 5 個 bot 各唔同；bot 多過 5 個先開始第二輪洗牌重派，
+   每種風格最多出現兩次（7 個 bot 上限）。派完定落嚟，
+   想改其他先由房主喺玩家列表人工較 */
+function randomBotStyles(count){
+  var styles=[];
+  while(styles.length<count){
+    var pool=BOT_STYLE_KEYS.slice();
+    for(var i=pool.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1)),t=pool[i];pool[i]=pool[j];pool[j]=t;
+    }
+    styles=styles.concat(pool);
+  }
+  return styles.slice(0,count);
+}
 /* 牌背顏色：每開新一局輪換一隻，唔會同上一局一樣。
    房主開局時揀好放入同步狀態，全枱（房主／客人／bot 座位）見到同一隻色；
    第一局用藍色（唔同以往固定嘅紅色），之後綠→紫→黑金→青→紅…咁輪落去 */
@@ -1391,7 +1411,7 @@ function HostCore(opts){
   this.disconnectGraceMs=opts.disconnectGraceMs==null?20000:opts.disconnectGraceMs;
   this.settings={maxDraw:5,preDeal:false,turnDraw:false,anteMode:false,totalPlayers:5,
     startingStack:1000,autoTopUpBots:true,turnTimer:false,
-    botStyles:["balanced","balanced","balanced","balanced","balanced","balanced","balanced"]};
+    botStyles:randomBotStyles(BOT_DEFS.length)};
   this.humans=[{seatId:"host",name:sanitizeName(opts.hostName),stack:this.settings.startingStack,
     chipIn:this.settings.startingStack,
     connected:true,isHost:true,left:false,send:opts.onHostView||null}];
