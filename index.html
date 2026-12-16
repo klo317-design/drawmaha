@@ -32,13 +32,17 @@
     }
   }
   *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  /* 手機防誤觸：防下拉刷新（pull-to-refresh）拉走成版，頁面照常捲動 */
+  html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
   body{
     margin:0; background:var(--bg); color:var(--ink);
     font-family:system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    overscroll-behavior-y:none;
   }
-  button{font-family:inherit;cursor:pointer;min-height:38px}
+  button{font-family:inherit;cursor:pointer;min-height:38px;touch-action:manipulation}
+  /* 連㩒唔縮放：掣、可㩒嘅牌同摺疊標題消除 double-tap zoom 誤觸（捲動照常） */
+  summary,.card,[data-card],[data-show-card]{touch-action:manipulation}
   button:disabled{opacity:.45;cursor:not-allowed}
   input,select{font-family:inherit}
   .wrap{max-width:1060px;margin:0 auto;padding:14px 14px 28px}
@@ -382,7 +386,7 @@
     border-radius:6px;padding:1px 6px;margin-left:5px;vertical-align:middle;white-space:nowrap}
   .cols{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
   .cols .panel{margin-bottom:0}
-  .log{list-style:none;margin:0;padding:0;font-size:.92rem;line-height:1.5;max-height:340px;overflow-y:auto}
+  .log{list-style:none;margin:0;padding:0;font-size:.92rem;line-height:1.5;max-height:340px;overflow-y:auto;overscroll-behavior:contain}
   .log li{padding:5px 0;border-bottom:1px dotted var(--line)}
   .log li:last-child{border-bottom:none}
   details.panel summary{cursor:pointer;font-weight:900;font-size:1.02rem;padding:4px 0;min-height:38px;display:flex;align-items:center}
@@ -391,7 +395,7 @@
   details.panel a{color:var(--accent);font-weight:700}
   footer.note{text-align:center;color:var(--muted);font-size:.85rem;margin-top:16px;line-height:1.6}
   .chat-list{list-style:none;margin:10px 0 0;padding:0;max-height:210px;overflow-y:auto;
-    font-size:.95rem;line-height:1.55}
+    overscroll-behavior:contain;font-size:.95rem;line-height:1.55}
   .chat-list li{padding:4px 0;border-bottom:1px dotted var(--line);overflow-wrap:anywhere}
   .chat-list li:last-child{border-bottom:none}
   .chat-list .chat-name{font-weight:900;color:var(--accent)}
@@ -557,7 +561,7 @@
   .hist-pl-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:5px;
     font-size:.9rem;line-height:1.55}
   .hist-actions{margin:10px 0 0;padding-left:1.4em;font-size:.9rem;line-height:1.65;
-    max-height:320px;overflow-y:auto}
+    max-height:320px;overflow-y:auto;overscroll-behavior:contain}
   .hist-actions li{padding:2px 0;border-bottom:1px dotted var(--line)}
   .hist-actions li:last-child{border-bottom:none}
   @media (max-width:640px){.top-folds{gap:8px}.howto-hint{display:none}
@@ -566,7 +570,7 @@
   body.in-game .cols{order:5}
   /* chat 抽屜：唔再佔枱面上面嘅版位，右下掣開合，未讀數喺掣上面 */
   #chatPanel{position:fixed;right:12px;bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    width:min(420px,calc(100vw - 24px));max-height:min(72dvh,640px);overflow-y:auto;z-index:70;
+    width:min(420px,calc(100vw - 24px));max-height:min(72dvh,640px);overflow-y:auto;overscroll-behavior:contain;z-index:70;
     box-shadow:0 22px 54px rgba(0,0,0,.45);margin:0}
   .chat-head{display:flex;align-items:center;gap:10px}
   .chat-head h3{flex:1;min-width:0}
@@ -679,7 +683,7 @@
     #chatFab{font-size:.86rem;padding:9px 14px}
     /* dock 固定底部（手機）：自己牌 + 掣永遠喺手邊 */
     .dock{position:fixed;left:8px;right:8px;bottom:0;z-index:40;margin:0;
-      max-height:60dvh;overflow-y:auto;border-radius:18px 18px 0 0}
+      max-height:60dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0}
     body.in-game{padding-bottom:calc(var(--dock-h,210px) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .dock{padding:8px 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .dock .player-zone{padding:6px 8px 4px}
@@ -945,7 +949,7 @@
   <div class="top-folds">
   <details class="panel howto-box" id="howtoBox">
     <summary>玩法<span class="howto-hint">點玩 · 規則 · 連接說明，㩒嚟展開</span></summary>
-    <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>複製邀請連結</b>」俾朋友，朋友撳入連結會<b>預填房號同下一個預設名</b>，入房前可以改名，改好㩒「<b>加入房間</b>」先入房，唔使打房號、唔使 copy 邀請碼。入房後喺大堂都可以改名，改完同步俾所有人。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。間房最多 <b>10 位真人</b>（連房主）入嚟傾偈：頭 <b>8 位坐枱打牌</b>（枱面最多 8 人，唔夠真人用 bot 補位），第 9–10 位做<b>觀眾／聊天</b>，唔佔座位、睇唔到任何人底牌（明牌／show 牌除外）。入房後有<b>聊天室</b>打字（全房 10 人都用得）同<b>語音</b>（㩒「加入語音」先會開咪，最多 8 人同時開咪）。房滿 10 人先會拒入。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有低沉籌碼聲、check 有敲枱聲，仲有預錄英文人聲報 Check／Bet／Call／Raise／All in／Fold，贏池收籌碼嗰陣會講「Nice hand, sir!」，金額會彈大字顯示（例如 BET 200）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主出咗去唔使驚</b>：refresh／閂頁再入返同一房號，房主身份會自動恢復（同一房號、座位同籌碼保留，朋友會自動重新連入返自己個位）；入返主頁見到「恢復房主身份」㩒一下都得。真係開唔返就㩒「重新開房」開新房俾新連結朋友。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
+    <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>分享邀請</b>」直接俾朋友（例如揀 WhatsApp），或者㩒「<b>複製邀請連結</b>」貼俾朋友，朋友撳入連結會<b>預填房號同下一個預設名</b>，入房前可以改名，改好㩒「<b>加入房間</b>」先入房，唔使打房號、唔使 copy 邀請碼。入房後喺大堂都可以改名，改完同步俾所有人。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。間房最多 <b>10 位真人</b>（連房主）入嚟傾偈：頭 <b>8 位坐枱打牌</b>（枱面最多 8 人，唔夠真人用 bot 補位），第 9–10 位做<b>觀眾／聊天</b>，唔佔座位、睇唔到任何人底牌（明牌／show 牌除外）。入房後有<b>聊天室</b>打字（全房 10 人都用得）同<b>語音</b>（㩒「加入語音」先會開咪，最多 8 人同時開咪）。房滿 10 人先會拒入。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有低沉籌碼聲、check 有敲枱聲，仲有預錄英文人聲報 Check／Bet／Call／Raise／All in／Fold，贏池收籌碼嗰陣會講「Nice hand, sir!」，金額會彈大字顯示（例如 BET 200）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主出咗去唔使驚</b>：refresh／閂頁再入返同一房號，房主身份會自動恢復（同一房號、座位同籌碼保留，朋友會自動重新連入返自己個位）；入返主頁見到「恢復房主身份」㩒一下都得。真係開唔返就㩒「重新開房」開新房俾新連結朋友。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
     <h3 class="howto-sub">玩法規則</h3>
       <div class="rules-body">
         <p>Drawmaha 又叫 Dramaha，北歐叫 <b>Sviten Special</b>，係五張 Omaha 同五張換牌（5-Card Draw）嘅合體，玩 Pot-Limit。</p>
@@ -969,6 +973,11 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-16 · 分享邀請＋手機防誤觸</span>
+        <ul>
+          <li>大堂房號旁邊加「分享邀請」掣：㩒落用系統分享直接俾朋友（例如揀 WhatsApp），分享同一條邀請連結連一句邀請文字；部機／瀏覽器唔支援系統分享或者分享失敗（自己取消除外）就自動複製邀請連結並顯示已複製。原有「複製邀請連結」同「複製房號」保留，手動房間照舊隱藏「分享邀請」同「複製邀請連結」</li>
+          <li>手機防誤觸：打牌期間防止下拉刷新拉走成版，掣同可㩒嘅牌連㩒唔再誤縮放；聊天室、牌局記錄、玩法／更新等可捲動區域照常捲動，唔鎖死成頁</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-15 · Bot 四種玩家風格</span>
         <ul>
           <li>新增 Loose Passive、Loose Aggressive、Tight Passive 同 Tight Aggressive，連同 Balanced 同原有風格，房主喺玩家列表 Bot 行下拉揀，下一局生效；style 名全部用英文全名顯示</li>
@@ -1155,6 +1164,7 @@
     <div class="room-head">
       <span style="font-weight:900">房號</span>
       <span class="room-code" id="roomCodeText">------</span>
+      <button class="ghost-btn" id="shareInviteBtn" type="button">分享邀請</button>
       <button class="ghost-btn" id="copyInviteLinkBtn" type="button">複製邀請連結</button>
       <button class="ghost-btn" id="copyCodeBtn" type="button">複製房號</button>
       <div class="spacer"></div>
@@ -3524,11 +3534,13 @@ function renderRoom(view){
   $("roomCodeText").textContent=view.roomCode;
   var linkBtn=$("copyInviteLinkBtn");
   if(linkBtn)linkBtn.hidden=(NET.transportKind==="manual");
+  var shareBtn=$("shareInviteBtn");
+  if(shareBtn)shareBtn.hidden=(NET.transportKind==="manual");
   var rehostBtn=$("rehostBtn");
   if(rehostBtn)rehostBtn.hidden=!view.isHost;
   $("inviteHint").innerHTML=(NET.transportKind==="manual"&&view.isHost
     ?"你開咗<b>手動房間</b>：用下面「手動邀請朋友」逐個俾邀請碼朋友入嚟。"
-    :"㩒「<b>複製邀請連結</b>」俾朋友，佢哋撳入會<b>預填房號同下一個預設名</b>（房號 <b>"
+    :"㩒「<b>分享邀請</b>」直接俾朋友（例如 WhatsApp），或者「<b>複製邀請連結</b>」貼俾朋友，佢哋撳入會<b>預填房號同下一個預設名</b>（房號 <b>"
       +esc(view.roomCode)+"</b> 已經喺連結入面），入房前可以改名，改好㩒「<b>加入房間</b>」入嚟，唔使打房號、唔使 copy 邀請碼。"
       +"自動連接會同時試多條牽線，邊條通就用邊條；真係全部唔通，先用下面「手動邀請朋友」。")
     +(view.isHost?"你係房主，出咗去／refresh 入返同一房號會<b>自動恢復房主身份</b>，唔使驚。":"");
@@ -7516,6 +7528,31 @@ function initUI(){
   });
   $("copyInviteLinkBtn").addEventListener("click",function(){
     copyTextToClipboard(inviteLink(NET.roomCode),this,"已複製邀請連結");
+  });
+  /* 分享邀請：用系統分享（例如直接揀 WhatsApp）分享同一條公開邀請連結；
+     唔支援／分享失敗就 fallback 複製連結，用戶自己取消就乜都唔做 */
+  $("shareInviteBtn").addEventListener("click",function(){
+    var btn=this;
+    if(!NET.roomCode)return;
+    var link=inviteLink(NET.roomCode);
+    function fallbackCopy(){copyTextToClipboard(link,btn,"已複製邀請連結");}
+    if(!navigator.share){fallbackCopy();return;}
+    var shareData={title:"Drawmaha 多人版",
+      text:"入嚟一齊打 Drawmaha！房號 "+NET.roomCode+"，撳連結入房：",
+      url:link};
+    if(navigator.canShare&&!navigator.canShare(shareData)){fallbackCopy();return;}
+    try{
+      var sharePromise=navigator.share(shareData);
+      if(sharePromise&&sharePromise.then){
+        sharePromise.then(function(){},function(err){
+          if(err&&err.name==="AbortError")return; /* 用戶自己取消，乜都唔做 */
+          fallbackCopy();
+        });
+      }
+    }catch(err){
+      if(err&&err.name==="AbortError")return;
+      fallbackCopy();
+    }
   });
   $("copyCodeBtn").addEventListener("click",function(){
     var btn=this,code=NET.roomCode;
