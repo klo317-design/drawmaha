@@ -626,7 +626,7 @@
   .card.win-both{outline:3px solid var(--gold2);outline-offset:1px;box-shadow:0 0 0 6px rgba(45,212,191,.55),0 3px 8px rgba(0,0,0,.35)}
   .card.niu-base{outline:2px dashed #0f766e;outline-offset:1px}
   .card.niu-point{outline:2px solid #b45309;outline-offset:1px}
-  .card.zero49{outline:2px dashed #b91c1c;outline-offset:1px;opacity:.75}
+  .card.zero49,.card.big10{outline:2px dashed #b91c1c;outline-offset:1px;opacity:.75}
   .pill.mode-pill{border-color:var(--gold);font-weight:900}
   .entry-mode{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .entry-mode .set-label{font-weight:900}
@@ -924,7 +924,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <h1>Drawmaha<span class="sub">多人版 · Drawmaha／牛maha／Draw 49 三個模式</span></h1>
+    <h1>Drawmaha<span class="sub">多人版 · Drawmaha／牛maha／Draw 49／Draw 0 四個模式</span></h1>
     <div class="spacer"></div>
     <span class="sound-bar" role="group" aria-label="音樂、音效同人聲">
       <button class="sound-btn" id="musicToggleBtn" type="button" aria-pressed="true" title="背景音樂：輕爵士 lounge，㩒掣先開始播">♪ 音樂：㩒嚟播</button>
@@ -961,7 +961,7 @@
     <div class="notice"><b>點玩：</b>房主開房之後㩒「<b>分享邀請</b>」直接俾朋友（例如揀 WhatsApp），或者㩒「<b>複製邀請連結</b>」貼俾朋友，朋友撳入連結會<b>預填房號同下一個預設名</b>，入房前可以改名，改好㩒「<b>加入房間</b>」先入房，唔使打房號、唔使 copy 邀請碼。入房後喺大堂都可以改名，改完同步俾所有人。自動連接會同時試多條免費牽線（PeerJS 主線加三條 MQTT 備用線），邊條通就用邊條。唔使註冊帳戶。間房最多 <b>10 位真人</b>（連房主）入嚟傾偈：頭 <b>8 位坐枱打牌</b>（枱面最多 8 人，唔夠真人用 bot 補位），第 9–10 位做<b>觀眾／聊天</b>，唔佔座位、睇唔到任何人底牌（明牌／show 牌除外）。入房後有<b>聊天室</b>打字（全房 10 人都用得）同<b>語音</b>（㩒「加入語音」先會開咪，最多 8 人同時開咪）。房滿 10 人先會拒入。右上角有<b>背景音樂</b>（輕爵士 lounge，㩒音樂掣先播）、<b>音效</b>同<b>人聲</b>開關加音量：音效同人聲預設開，第一次㩒任何掣（開房／入房／bet）就自動開聲，bet 有低沉籌碼聲、check 有敲枱聲，仲有預錄英文人聲報 Check／Bet／Call／Raise／All in／Fold，贏池收籌碼嗰陣會講「Nice hand, sir!」，金額會彈大字顯示（例如 BET 200）；聽唔到就㩒「<b>試聲</b>」即刻試。開咗語音通話，音樂同人聲會自動細聲啲。<b>房主出咗去唔使驚</b>：refresh／閂頁再入返同一房號，房主身份會自動恢復（同一房號、座位同籌碼保留，朋友會自動重新連入返自己個位）；入返主頁見到「恢復房主身份」㩒一下都得。真係開唔返就㩒「重新開房」開新房俾新連結朋友。萬一全部自動線路都俾網絡擋住，先用下面<b>手動連接</b>做最後後備（邀請碼／回覆碼，唔使牽線伺服器）。</div>
     <h3 class="howto-sub">玩法規則</h3>
       <div class="rules-body">
-        <p>一間房三個<b>遊戲模式</b>，房主開房嗰陣揀、入房後喺玩法設定隨時改，改咗<b>下一局先生效</b>（打緊嗰局唔會中途轉），同步俾全房，大堂同枱面都標明而家玩緊邊個模式。三個模式流程一樣（五張底牌、換牌、Pot-Limit），攤牌都係<b>一半池鬥 Omaha</b>（正好 2 張底牌 + 3 張公共牌），分別只係另一半點鬥：</p>
+        <p>一間房四個<b>遊戲模式</b>，房主開房嗰陣揀、入房後喺玩法設定隨時改，改咗<b>下一局先生效</b>（打緊嗰局唔會中途轉），同步俾全房，大堂同枱面都標明而家玩緊邊個模式。四個模式流程一樣（五張底牌、換牌、Pot-Limit），攤牌都係<b>一半池鬥 Omaha</b>（正好 2 張底牌 + 3 張公共牌），分別只係另一半點鬥：</p>
         <div class="mode-rules" data-mode-rules="drawmaha">
           <p><b>Drawmaha（原版）</b>：又叫 Dramaha，北歐叫 <b>Sviten Special</b>。另一半鬥自己 5 張底牌嘅傳統牌型（5-Card Draw）：同花順最大，之後四條、葫蘆、同花、順子、三條、兩對、一對、高牌，同牌型鬥大牌。</p>
         </div>
@@ -971,15 +971,18 @@
         <div class="mode-rules" data-mode-rules="d49" hidden>
           <p><b>Draw 49</b>：另一半鬥 <b>49 點</b>。5 張底牌點數加埋，越大越勁：A=1，2–10 照面，<b>J/Q/K=0 點</b>。最大係 <b>49 點（10+10+10+10+9，Nut）</b>，之後 48、47…一路落。同點就 <b>chop</b>。攤牌會 show 每人點數明細，0 點牌會標出嚟。</p>
         </div>
+        <div class="mode-rules" data-mode-rules="d0" hidden>
+          <p><b>Draw 0</b>：另一半鬥<b>細</b>（lowball 點數）。5 張底牌點數加埋，<b>越細越勁</b>：A=1，2–10 照面，<b>J/Q/K=10 點</b>。最細係 <b>6 點（A+A+A+A+2，Nut）</b>，之後 7 點、8 點…一路大落去。同點就 <b>chop</b>。攤牌會 show 每人點數明細，10 點大牌會標出嚟。</p>
+        </div>
         <p class="muted">上面只 show 而家個模式嘅規則；房主轉模式之後會自動跟住轉。</p>
         <ol>
           <li>間房最多 <b>10 位真人</b>（連房主）入嚟，房滿 10 人先拒入。按入房次序，頭 <b>8 位坐枱打牌</b>，第 9–10 位做<b>觀眾／聊天</b>：唔佔座位、睇唔到任何人底牌（One Open 明牌同玩家 show 嘅牌除外），但可以文字聊天同加入語音（語音最多 8 人同時開咪）。坐枱有人離開，觀眾會按入房次序補上。枱面總人數上限 <b>8 人</b>，唔夠坐枱真人房主可以用 bot 補位。每位坐枱玩家派 <b>5 張底牌</b>，只見到自己嗰啲。</li>
           <li><b>正常 Preflop</b>：盲注 10/20（2 人對決莊家做小盲），翻牌前下注一輪，開 Flop 再下注。<b>Ante 直接 Flop</b>：每人落 Ante 20，唔打翻牌前，直接開 Flop action。</li>
           <li><b>換牌</b>：Flop 下注完逐個換牌，上限房主 set（換 0–5 張或者 0–3 張）。只換 <b>1 張</b>觸發「<b>One Open</b>」：先派一張明牌，全枱見到，你揀留低或者棄掉再抽暗牌。留低嘅明牌只會喺換牌期間公開；一入下一輪下注（Turn／River action 開始）就會反返暗牌，唔再俾其他人睇，log 會保留抽到咩。</li>
           <li>換完開 Turn 下注；房主開咗「Turn 後再換牌」嘅話，Turn 下注完、River 前再換一次。之後開 River 最後下注一輪。</li>
-          <li><b>攤牌分池</b>：一半池俾最佳 Omaha 牌（正好 2 張底牌 + 3 張公共牌），一半俾另一半嘅贏家（跟模式：Draw 牌型／牛牛／49 點，見上面模式規則）。同一個人贏晒兩半係 <b>Scoop</b>；同級／同點 chop 平分。</li>
+          <li><b>攤牌分池</b>：一半池俾最佳 Omaha 牌（正好 2 張底牌 + 3 張公共牌），一半俾另一半嘅贏家（跟模式：Draw 牌型／牛牛／49 點／鬥細點，見上面模式規則）。同一個人贏晒兩半係 <b>Scoop</b>；同級／同點 chop 平分。</li>
           <li><b>Pre-deal</b>：開咗就喺換牌前預先抽起 Turn/River，唔會係棄牌；唔開就到時先派，唔夠牌會洗棄牌堆，Turn/River 有機會係人哋唔要嗰啲。</li>
-          <li><b>操作</b>：開局自動去枱面，聊天收喺右下抽屜（有未讀數），自己底牌同 Fold/Check/Call/Raise 固定底部。未輪到你可以預設 <b>Check/Fold</b> 或者 <b>Call 任何注</b>；輪到你會有提示聲同震動。房主可以喺玩法設定開 <b>30 秒行動計時 + Timebank</b>（每局一次額外 30 秒，逾時自動 Check/Fold）。Bet 有 Min／半池／滿池／All-in 快捷掣，All-in 要㩒多下確定防誤㩒。攤牌會用金邊 highlight 贏 Omaha 半嘅 2+3 張、青邊 highlight 贏另一半嘅 5 張（牛maha 仲會標底 3 張同計點 2 張，Draw 49 標 0 點牌），並標明 Scoop 定分池。頂部「<b>牌局記錄</b>」可以睇最近 20 局同每局詳細行動，仲可以一鍵複製累計戰績去 WhatsApp；未 show 嘅底牌唔會喺記錄入面公開。</li>
+          <li><b>操作</b>：開局自動去枱面，聊天收喺右下抽屜（有未讀數），自己底牌同 Fold/Check/Call/Raise 固定底部。未輪到你可以預設 <b>Check/Fold</b> 或者 <b>Call 任何注</b>；輪到你會有提示聲同震動。房主可以喺玩法設定開 <b>30 秒行動計時 + Timebank</b>（每局一次額外 30 秒，逾時自動 Check/Fold）。Bet 有 Min／半池／滿池／All-in 快捷掣，All-in 要㩒多下確定防誤㩒。攤牌會用金邊 highlight 贏 Omaha 半嘅 2+3 張、青邊 highlight 贏另一半嘅 5 張（牛maha 仲會標底 3 張同計點 2 張，Draw 49 標 0 點牌，Draw 0 標 10 點大牌），並標明 Scoop 定分池。頂部「<b>牌局記錄</b>」可以睇最近 20 局同每局詳細行動，仲可以一鍵複製累計戰績去 WhatsApp；未 show 嘅底牌唔會喺記錄入面公開。</li>
           <li><b>籌碼</b>：房主 set 每人起始籌碼（500 倍數），真人同 bot 同額開始。任何時候都可以 top up 自己籌碼，每次以 500 做單位（500／1000／2000…），即時加到 stack，只影響之後下注，唔影響本局已下注額同 side pot；如果你已經 all-in，top up 嘅籌碼要下一局先用得。房主亦可以幫 bot top up，或者開自動補碼。</li>
           <li><b>斷線</b>：玩家斷線會喺枱面顯示，輪到佢嗰陣等一陣先自動棄牌／唔換牌；用返同一個名入返同一房號可以重連返自己個位。手動連接嘅朋友斷線，要叫房主再俾一個新邀請碼，用返同一個名入返。房主 refresh／出咗去再入返同一房號會自動恢復房主身份（同一房號、座位同籌碼保留；進行中嗰局會退回下注、返大堂再開），朋友唔使㩒任何掣會自動重新連入返自己個位。房主入返主頁亦可以㩒「恢復房主身份」接管返間房，開唔返就㩒「重新開房」開新房俾新連結朋友。</li>
           <li><b>連唔到房</b>：自動連接會同時試 PeerJS 主線同三條公共 MQTT 備用牽線，邊條通就用邊條，朋友撳邀請連結預填房號同名，確認名㩒「加入房間」就入房。全部線路都俾網絡擋住先㩒「改用手動連接」——房主產生邀請碼俾你，你貼上即產生回覆碼俾返房主，房主貼上即連接，唔使牽線伺服器。邀請碼要喺幾分鐘內用，過期就叫房主產生新嘅。</li>
@@ -992,6 +995,12 @@
   <details class="panel howto-box" id="changelogBox">
     <summary>更新<span class="howto-hint">每個版本改咗咩，㩒嚟展開</span></summary>
     <ul class="changelog">
+      <li><span class="cl-date">2026-12-17 · 新增 Draw 0 模式</span>
+        <ul>
+          <li>加第四個遊戲模式「Draw 0」：開房嗰陣或者入房後喺玩法設定，房主揀 Drawmaha／牛maha／Draw 49／Draw 0，同步俾全房，改咗下一局先生效；大堂、枱面、玩法說明同牌局記錄都會標明模式</li>
+          <li>Draw 0 規則：一半 Omaha（2+3）、一半手牌 5 張鬥細，5 張加點越細越勁，A=1、2–10 照面、J/Q/K=10 點，Nut 係 A+A+A+A+2=6 點，之後 7 點、8 點…一路大落去，同點 chop；攤牌 show 點數明細同標 10 點大牌</li>
+          <li>Bot 識鬥細：換牌留 A／2／3 等細點、掉 J/Q/K/10 等大點，落注強弱倒轉計（點數越細越強）</li>
+        </ul></li>
       <li><span class="cl-date">2026-12-17 · 三個遊戲模式合一</span>
         <ul>
           <li>牛maha 同 Draw 49 放入 Drawmaha 入面做遊戲模式，唔再分開三隻 game：開房嗰陣或者入房後喺玩法設定，房主揀 Drawmaha（原版，一半 Omaha 一半 5 張 Draw 牌型）／牛maha（一半 Omaha 一半鬥牛牛）／Draw 49（一半 Omaha 一半鬥 49 點），同步俾全房，改咗下一局先生效，打緊嗰局唔會中途轉</li>
@@ -1130,6 +1139,7 @@
           <button type="button" data-entry-mode="drawmaha" class="active" aria-pressed="true">Drawmaha</button>
           <button type="button" data-entry-mode="niu" aria-pressed="false">牛maha</button>
           <button type="button" data-entry-mode="d49" aria-pressed="false">Draw 49</button>
+          <button type="button" data-entry-mode="d0" aria-pressed="false">Draw 0</button>
         </div>
         <span class="mode-note">入房後房主可以喺玩法設定再轉，下一局生效</span>
       </div>
@@ -1419,7 +1429,7 @@ function cmpEval(a,b){
   return 0;
 }
 function evalName(ev){
-  if(ev&&(ev.niu||ev.pts49))return ev.label+(ev.detail?"（"+ev.detail+"）":"");
+  if(ev&&(ev.niu||ev.pts49||ev.pts0))return ev.label+(ev.detail?"（"+ev.detail+"）":"");
   var base=CAT_NAME[ev.cat][0]+" "+CAT_NAME[ev.cat][1], detail="";
   if(ev.cat===8||ev.cat===4) detail=rl(ev.tie[0])+" 高";
   else if(ev.cat===7) detail="四條 "+rl(ev.tie[0]);
@@ -1458,12 +1468,13 @@ function bestOmaha(hole,board){
 }
 /* ================= 遊戲模式 =================
    drawmaha＝原版（另一半鬥 5 張 Draw 牌型）；niu＝牛maha（鬥牛牛）；
-   d49＝Draw 49（鬥 49 點）。模式存喺 settings.gameMode，開局鎖入 locked，
+   d49＝Draw 49（鬥 49 點）；d0＝Draw 0（鬥細點）。模式存喺 settings.gameMode，開局鎖入 locked，
    房主中途改只影響下一局。 */
 var GAME_MODES={
   drawmaha:{label:"Drawmaha",half:"Draw",halfTag:"Draw 5 張"},
   niu:{label:"牛maha",half:"牛牛",halfTag:"牛牛 5 張"},
-  d49:{label:"Draw 49",half:"49點",halfTag:"49點 5 張"}
+  d49:{label:"Draw 49",half:"49點",halfTag:"49點 5 張"},
+  d0:{label:"Draw 0",half:"鬥細",halfTag:"鬥細 5 張"}
 };
 function validGameMode(m){return GAME_MODES[m]?m:"drawmaha";}
 function modeLabel(m){return GAME_MODES[validGameMode(m)].label;}
@@ -1471,7 +1482,8 @@ function halfLabel(m){return GAME_MODES[validGameMode(m)].half;}
 function halfTag(m){return GAME_MODES[validGameMode(m)].halfTag;}
 function evalHalf(cards,mode){
   mode=validGameMode(mode);
-  return mode==="niu"?evalNiu(cards):mode==="d49"?eval49(cards):eval5(cards);
+  return mode==="niu"?evalNiu(cards):mode==="d49"?eval49(cards)
+    :mode==="d0"?eval0(cards):eval5(cards);
 }
 /* ================= 牛牛評估 =================
    5 張揀 3 張做底，底點數和係 10 倍數先成牛；另外 2 張尾數係牛點，
@@ -1533,6 +1545,26 @@ function score49(ev){
   var pts=ev?ev.cat:0;
   /* 平均約21點；35點已好強，40+接近無敵，15以下好弱 */
   return 1/(1+Math.exp(-(pts-22)/5.5));
+}
+/* ================= 鬥細點評估（Draw 0）=================
+   5 張底牌點數加埋，越細越勁，6 最細（nut＝A+A+A+A+2）。
+   點數：A=1，2–10 照面，J/Q/K=10。cat 用 -總點數排名（細點 cat 大），
+   tie 永遠空：同點即 chop，唔鬥大牌、唔鬥牌型。 */
+function pt0(c){return c.r===14?1:Math.min(c.r,10);}
+function eval0(cards){
+  var pts=(cards||[]).map(pt0);
+  var total=pts.reduce(function(t,x){return t+x;},0);
+  var sorted=pts.slice().sort(function(a,b){return a-b;});
+  return{cat:-total,tie:[],pts0:true,total:total,
+    bigIdx:pts.map(function(x,i){return x===10?i:-1;})
+      .filter(function(i){return i>=0;}),
+    label:total+"點"+(total===6?"（Nut）":""),
+    detail:sorted.join("+")+"="+total};
+}
+function score0(ev){
+  var pts=ev?ev.total:50;
+  /* 平均約33點；20點已好強，15以下接近無敵，40+好弱（越細越強） */
+  return 1/(1+Math.exp((pts-31)/5));
 }
 function settingsSummary(o){
   if(!o)return "";
@@ -2448,8 +2480,8 @@ HostCore.prototype.botOpenDecision=function(pl){
   var trial=pl.hand.slice(); trial[G.oneOpen.replaceIdx]=G.oneOpen.card;
   var mode=this.gameMode();
   var before=evalHalf(pl.hand,mode),after=evalHalf(trial,mode);
-  var strongCat=mode==="niu"?10:mode==="d49"?40:2;
-  var okCat=mode==="niu"?8:mode==="d49"?35:1;
+  var strongCat=mode==="niu"?10:mode==="d49"?40:mode==="d0"?-15:2;
+  var okCat=mode==="niu"?8:mode==="d49"?35:mode==="d0"?-22:1;
   var keep=cmpEval(after,before)>0||after.cat>=strongCat
     ||(this.botParams(pl).draw>0.4&&after.cat>=okCat);
   this.openDecision(pl,keep);
@@ -2466,6 +2498,7 @@ function catNorm(cat){return [0.06,0.36,0.57,0.71,0.81,0.87,0.92,0.96,1][cat];}
 function catScore(ev){
   if(ev&&ev.niu)return niuScore(ev);
   if(ev&&ev.pts49)return score49(ev);
+  if(ev&&ev.pts0)return score0(ev);
   var base=catNorm(ev.cat);
   var top=(ev.tie&&ev.tie[0])||7;
   return Math.max(0.02,Math.min(1,base+(top-8)*0.004));
@@ -2476,6 +2509,7 @@ function holePotential(hand,mode){
   var ev=eval5(hand);
   var score=mode==="niu"?0.08+0.36*catScore(ev)+0.42*niuScore(evalNiu(hand))
     :mode==="d49"?0.08+0.36*catScore(ev)+0.42*score49(eval49(hand))
+    :mode==="d0"?0.08+0.36*catScore(ev)+0.42*score0(eval0(hand))
     :0.14+0.66*catScore(ev);
   var suitCount=[0,0,0,0]; hand.forEach(function(c){suitCount[c.s]++;});
   var maxSuit=Math.max.apply(null,suitCount);
@@ -2531,8 +2565,17 @@ function potential49(hand){
   bonus+=hand.filter(function(c){return pt49(c)>=9;}).length*0.008;
   return Math.min(0.12,bonus);
 }
+/* 鬥細換牌潛力：大點牌（10/J/Q/K）／中牌有得換走搏細點，留住A/2/3先係本錢 */
+function potential0(hand){
+  var bonus=0;
+  bonus+=hand.filter(function(c){return pt0(c)===10;}).length*0.03;
+  bonus+=hand.filter(function(c){var x=pt0(c);return x>=7&&x<=9;}).length*0.012;
+  bonus+=hand.filter(function(c){return pt0(c)<=3;}).length*0.008;
+  return Math.min(0.12,bonus);
+}
 function halfPotential(hand,mode){
-  return mode==="niu"?niuPotential(hand):mode==="d49"?potential49(hand):drawPotential(hand);
+  return mode==="niu"?niuPotential(hand):mode==="d49"?potential49(hand)
+    :mode==="d0"?potential0(hand):drawPotential(hand);
 }
 /* 兩半牌力分開計：Omaha 半（2+3）同另一半（5 張底，跟模式）各佔一半，
    兩半都有牌先有 bonus；一邊係垃圾，總分封頂——贏一半都唔易，
@@ -2547,9 +2590,10 @@ HostCore.prototype.botStrength=function(pl){
   var omEv=bestOmaha(pl.hand,G.board);
   var om=catScore(omEv),dr=catScore(drawEv);
   var s=0.5*om+0.5*dr;
-  /* 另一半「強／中／好強／垃圾」門檻跟模式：Draw 牌型 cat、牛級、49點數 */
+  /* 另一半「強／中／好強／垃圾」門檻跟模式：Draw 牌型 cat、牛級、49點數、鬥細 -點數 */
   var th=mode==="niu"?{strong:7,mid:5,very:10,weakOm:3,weakHalf:0}
     :mode==="d49"?{strong:32,mid:27,very:38,weakOm:16,weakHalf:10}
+    :mode==="d0"?{strong:-20,mid:-25,very:-15,weakOm:-38,weakHalf:-40}
     :{strong:2,mid:1,very:3,weakOm:1,weakHalf:0};
   if(omEv.cat>=2&&drawEv.cat>=th.strong)s+=0.06;
   else if(omEv.cat>=1&&drawEv.cat>=th.mid)s+=0.03;
@@ -2649,6 +2693,8 @@ HostCore.prototype.chooseKeep=function(pl){
         total+=niuScore(evalNiu(hand))*100+CAT_SCORE[eval5(hand).cat]*0.30;
       }else if(mode==="d49"){
         total+=score49(eval49(hand))*100+CAT_SCORE[eval5(hand).cat]*0.30;
+      }else if(mode==="d0"){
+        total+=score0(eval0(hand))*100+CAT_SCORE[eval5(hand).cat]*0.30;
       }else{
         var ev=eval5(hand);
         total+=CAT_SCORE[ev.cat]+(ev.tie[0]||0)*0.12;
@@ -2681,6 +2727,14 @@ HostCore.prototype.chooseKeep=function(pl){
       score+=keptCards.reduce(function(t,c){return t+pt49(c);},0)*0.22;
       score-=keptCards.filter(function(c){return pt49(c)===0;}).length*1.6;
       score+=keptCards.filter(function(c){return c.r>=12;}).length*0.35*(1-0.2*drawBias);
+    }else if(mode==="d0"){
+      score+=suitCount.filter(function(n){return n>=2;}).length*0.8;
+      if(Math.max.apply(null,suitCount)===4)score+=1.6*drawBias;
+      /* 留細點牌係本錢（A/2/3最值錢），10點大牌（10/J/Q/K）留低扣分，
+         除非佢幫 Omaha 半（大牌 bonus 細啲，唔好蓋過點數） */
+      score+=keptCards.reduce(function(t,c){return t+(11-pt0(c));},0)*0.18;
+      score-=keptCards.filter(function(c){return pt0(c)===10;}).length*0.9;
+      score+=keptCards.filter(function(c){return c.r>=12;}).length*0.15*(1-0.2*drawBias);
     }else{
       score+=suitCount.filter(function(n){return n>=2;}).length*1.6;
       if(Math.max.apply(null,suitCount)===4)score+=2.4*drawBias;
@@ -2790,11 +2844,13 @@ HostCore.prototype.showdown=function(){
         niuBaseIdx:pl.folded?[]:((pl.drawEv.baseIdx||[]).slice()),
         niuPointIdx:pl.folded?[]:((pl.drawEv.pointIdx||[]).slice()),
         zeroIdx:pl.folded?[]:((pl.drawEv.zeroIdx||[]).slice()),
+        bigIdx:pl.folded?[]:((pl.drawEv.bigIdx||[]).slice()),
         drawCards:pl.folded?[]:pl.hand.map(function(c,i){
             return{r:c.r,s:c.s,src:"hole",open:!!c.open,idx:i,
               role:(pl.drawEv.baseIdx||[]).indexOf(i)>=0?"base"
                 :(pl.drawEv.pointIdx||[]).indexOf(i)>=0?"point"
-                :(pl.drawEv.zeroIdx||[]).indexOf(i)>=0?"zero":""};
+                :(pl.drawEv.zeroIdx||[]).indexOf(i)>=0?"zero"
+                :(pl.drawEv.bigIdx||[]).indexOf(i)>=0?"big":""};
           }),
         omahaWin:omahaWinners.indexOf(pl)>=0,drawWin:drawWinners.indexOf(pl)>=0,
         won:pl.won||0,wonOmaha:pl.wonOmaha||0,wonDraw:pl.wonDraw||0,
@@ -2852,7 +2908,9 @@ HostCore.prototype.finalizeHandHistory=function(){
         niuPointIdx:isShowdown&&!pl.folded&&pl.drawEv
           ?(pl.drawEv.pointIdx||[]).slice():[],
         zeroIdx:isShowdown&&!pl.folded&&pl.drawEv
-          ?(pl.drawEv.zeroIdx||[]).slice():[]};
+          ?(pl.drawEv.zeroIdx||[]).slice():[],
+        bigIdx:isShowdown&&!pl.folded&&pl.drawEv
+          ?(pl.drawEv.bigIdx||[]).slice():[]};
     }),
     actions:this.currentHandLog?this.currentHandLog.actions.slice(0,300):[]
   };
@@ -2909,7 +2967,7 @@ HostCore.prototype.historyDetailFor=function(viewerSeatId,handNo){
       return{back:true,shown:false};
     });
     p.handHidden=hidden;
-    if(hidden){p.omahaHoleIdx=[];p.niuBaseIdx=[];p.niuPointIdx=[];p.zeroIdx=[];}
+    if(hidden){p.omahaHoleIdx=[];p.niuBaseIdx=[];p.niuPointIdx=[];p.zeroIdx=[];p.bigIdx=[];}
   });
   return out;
 };
@@ -3076,7 +3134,7 @@ HostCore.prototype.resultForViewer=function(viewerSeatId){
         return{back:true,src:"hole",idx:c.idx,shown:false};
       });
     });
-    row.omahaHoleIdx=[];row.niuBaseIdx=[];row.niuPointIdx=[];row.zeroIdx=[];
+    row.omahaHoleIdx=[];row.niuBaseIdx=[];row.niuPointIdx=[];row.zeroIdx=[];row.bigIdx=[];
   });
   return result;
 };
@@ -3316,6 +3374,8 @@ HostCore.prototype.restoreSnapshot=function(snap){
               niuPointIdx:(Array.isArray(p.niuPointIdx)?p.niuPointIdx:[])
                 .filter(function(i){return Number.isInteger(i)&&i>=0&&i<=4;}),
               zeroIdx:(Array.isArray(p.zeroIdx)?p.zeroIdx:[])
+                .filter(function(i){return Number.isInteger(i)&&i>=0&&i<=4;}),
+              bigIdx:(Array.isArray(p.bigIdx)?p.bigIdx:[])
                 .filter(function(i){return Number.isInteger(i)&&i>=0&&i<=4;})};
           }),
         actions:(Array.isArray(rec.actions)?rec.actions:[])
@@ -3728,7 +3788,7 @@ function renderSettings(view){
   }
   var html='<div class="settings">';
   html+=segHTML("遊戲模式","gameMode",
-    [["drawmaha","Drawmaha（原版）"],["niu","牛maha（鬥牛牛）"],["d49","Draw 49（鬥49點）"]],
+    [["drawmaha","Drawmaha（原版）"],["niu","牛maha（鬥牛牛）"],["d49","Draw 49（鬥49點）"],["d0","Draw 0（鬥細）"]],
     validGameMode(s.gameMode));
   html+=segHTML("換牌上限","maxDraw",[[5,"換 0–5 張"],[3,"換 0–3 張"]],s.maxDraw);
   html+=segHTML("Turn / River 派牌","preDeal",[["off","唔 Pre-deal（換完先派）"],["on","Pre-deal（預先抽起）"]],s.preDeal?"on":"off");
@@ -4144,8 +4204,8 @@ function renderResult(view){
     if(!cards||!cards.length)return "";
     return '<span class="explain-cards">'+cards.map(function(c){
       var roleCls=c.role==="base"?" niu-base":c.role==="point"?" niu-point"
-        :c.role==="zero"?" zero49":"";
-      var srcLab=c.role==="base"?"底":c.role==="point"?"點":c.role==="zero"?"0點"
+        :c.role==="zero"?" zero49":c.role==="big"?" big10":"";
+      var srcLab=c.role==="base"?"底":c.role==="point"?"點":c.role==="zero"?"0點":c.role==="big"?"10點"
         :(c.src==="board"?"公共":"底牌");
       return '<span class="explain-card">'
         +cardHTML(c,"mini"+(c.back?"":" "+winCls+roleCls))
@@ -4201,7 +4261,8 @@ function renderResult(view){
     +'<div class="legend"><span class="lg-o">金邊</span>＝贏 Omaha 半嗰 2 張底牌 + 3 張公共牌 · '
     +'<span class="lg-d">青邊</span>＝贏'+esc(halfLabel(rMode))+'半嗰 5 張底牌'
     +(rMode==="niu"?"（虛線＝底 3 張、橙邊＝計點 2 張）"
-      :rMode==="d49"?"（紅虛線＝0 點牌）":"")+'</div>'
+      :rMode==="d49"?"（紅虛線＝0 點牌）"
+      :rMode==="d0"?"（紅虛線＝10 點大牌）":"")+'</div>'
     +'<div class="result-rows">'+rows+"</div></section>";
 }
 /* ---------- 牌局記錄（hand history）+ 複製戰績 ---------- */
@@ -4292,6 +4353,7 @@ function histDetailHTML(view,handNo){
         if((p.niuBaseIdx||[]).indexOf(idx)>=0)winCls+=" niu-base";
         else if((p.niuPointIdx||[]).indexOf(idx)>=0)winCls+=" niu-point";
         else if((p.zeroIdx||[]).indexOf(idx)>=0)winCls+=" zero49";
+        else if((p.bigIdx||[]).indexOf(idx)>=0)winCls+=" big10";
       }
       return cardHTML(c,"mini"+winCls);
     }).join("")+"</span>";
@@ -8016,7 +8078,7 @@ function initUI(){
     sendIntent({type:"settings",settings:{botStyles:styles}});
   });
 }
-var DrawmahaMP={HostCore:HostCore,eval5:eval5,evalNiu:evalNiu,eval49:eval49,
+var DrawmahaMP={HostCore:HostCore,eval5:eval5,evalNiu:evalNiu,eval49:eval49,eval0:eval0,
   evalHalf:evalHalf,GAME_MODES:GAME_MODES,bestOmaha:bestOmaha,
   validTopUp:validTopUp,settingsSummary:settingsSummary,
   standingsText:standingsText,
